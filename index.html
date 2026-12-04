@@ -107,35 +107,69 @@ fieldset,fieldset:nth-of-type(even),fieldset:nth-of-type(3n){margin-left:0}
 figcaption{margin-left:0}
 .lk label,.lk label:nth-child(n){transform:none}
 .lk label:has(input:checked){transform:scale(1.06)}
+.lk7{max-width:23rem}.lk7 label{width:2.55rem;height:2.55rem;font-size:1rem}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+fieldset.sd{margin-bottom:26px}fieldset.sd legend::before{content:none}
+.sdw{display:flex;justify-content:space-between;max-width:23rem;font-weight:600;margin-bottom:6px}
+.sdc{display:flex;justify-content:space-between;max-width:23rem}
+.sdc label{width:2.3rem;height:2.3rem;border:1.5px solid var(--ink);border-radius:50%;display:grid;place-items:center;cursor:pointer}
+.sdc label:has(input:checked){background:var(--red);border-color:var(--red)}
+.sdc label:has(input:focus-visible){outline:3px solid var(--red);outline-offset:3px}
+.sdc input{position:absolute;opacity:0}
+main ul{margin:.6em 0 .6em 1.2rem;padding:0}main li{margin:.3em 0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Source+Sans+3:wght@400;600&display=swap"></head><body>
 <main id="app"></main>
 <div id="ov"><div id="tl"></div><div class="ovtop"><div id="ovb"><button id="pt">Parts</button><button id="rs" class="alt">Reset view</button><button id="rp" class="alt">Move model</button><button id="fin" disabled>Finish</button></div><div id="pp"></div><div id="dbg"></div></div><div id="hint"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-/* ===== CONFIG: set SUBMIT_URL to a Google Apps Script web-app URL (or any endpoint accepting a POST) ===== */
-const CONFIG={SUBMIT_URL:'',MIN_SECONDS:10};
+/* ===== CONFIG ===== */
+const CONFIG={
+ SUBMIT_URL:'',        /* Google Apps Script web app URL that saves responses to Google Sheets (see apps-script/Code.gs) */
+ MIN_SECONDS:10,       /* minimum study time per stage, in seconds */
+ REQUIRE_AR:true,      /* only phones that can show WebAR (Chrome on Android) can take part */
+ RESEARCHER:'Amirul Sufian bin Mohd Sabrai, Faculty of Data Science and Computing, Universiti Malaysia Kelantan',
+ CONTACT:''            /* an email address participants can write to, shown on the consent screen */
+};
 /* Developer mode: open the page with ?dev at the end of the URL to show Skip buttons, remove waits and stop submissions */
-const DEV=new URLSearchParams(location.search).has('dev');
+const QS=new URLSearchParams(location.search),DEV=QS.has('dev'),DEVSEND=DEV&&QS.has('send');
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 const $=s=>document.querySelector(s),app=$('#app');
 const D={pid:'P'+Math.random().toString(36).slice(2,9),started:new Date().toISOString(),ua:navigator.userAgent,dev:DEV,stages:{}};
 let steps=[consent,about],si=0;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
-/* ===== Question bank: two parallel forms (A/B) on the SAME 3D model ===== */
+/* ===== Comprehension test: two parallel forms (A/B) on the SAME model =====
+ Researcher-developed (content-specific). Items 1-4 and 7 = spatial comprehension; items 5-6 = conceptual comprehension
+ (function + layout). Every item is answerable from both formats (the two 2D views and the AR model) plus the component descriptions. */
 const BANK={A:[
-{q:'Which component is directly underneath the CPU cooler, hidden by it?',o:['CPU socket','M.2 SSD','RAM slots','I/O ports'],a:'CPU socket'},
-{q:'Which way do the graphics card\'s fans face?',o:['Down, toward the power supply','Up, toward the CPU cooler','Out, toward the open side','In, toward the motherboard'],a:'Down, toward the power supply'},
-{q:'Which component sits at the bottom front of the case?',o:['Drive cage','Power supply','Rear fan','Graphics card'],a:'Drive cage'},
-{q:'Which component sticks out furthest from the motherboard toward the open side?',o:['CPU cooler','RAM slots','M.2 SSD','I/O ports'],a:'CPU cooler'}],
+{id:'A1',t:'s',q:'Which component is directly underneath the CPU cooler, hidden by it?',o:['CPU socket','M.2 SSD','RAM slots','I/O ports'],a:'CPU socket'},
+{id:'A2',t:'s',q:'How is the graphics card attached to the motherboard?',o:['At a right angle, sticking out toward the open side','Lying flat against the motherboard','Standing upright beside the RAM slots','Fixed to the floor of the case'],a:'At a right angle, sticking out toward the open side'},
+{id:'A3',t:'s',q:'Which part of the case is the motherboard mounted on?',o:['The wall opposite the open side','The floor of the case','The front panel','The top panel'],a:'The wall opposite the open side'},
+{id:'A4',t:'s',q:'Which component sticks out furthest from the motherboard toward the open side?',o:['CPU cooler','RAM slots','M.2 SSD','I/O ports'],a:'CPU cooler'},
+{id:'A5',t:'c',q:'Which component has its own fan facing the front of the case, so that it pushes air toward the rear?',o:['CPU cooler','Graphics card','Power supply','Drive cage'],a:'CPU cooler'},
+{id:'A6',t:'c',q:'Where would you plug in a USB drive?',o:['At the top rear of the case','At the bottom rear of the case','At the bottom front of the case','At the top front of the case'],a:'At the top rear of the case'},
+{id:'A7',t:'s',q:'Which component is directly above the power supply?',o:['Graphics card','Drive cage','Front fans','RAM slots'],a:'Graphics card'}],
 B:[
-{q:'Which component lies flat on the motherboard between the CPU cooler and the graphics card?',o:['M.2 SSD','RAM slots','I/O ports','CPU socket'],a:'M.2 SSD'},
-{q:'Which component is directly above the power supply?',o:['Graphics card','Drive cage','Front fans','RAM slots'],a:'Graphics card'},
-{q:'Which component sits at the bottom rear of the case?',o:['Power supply','Drive cage','Front fans','CPU cooler'],a:'Power supply'},
-{q:'On which side of the CPU cooler are the RAM slots?',o:['Toward the front of the case','Toward the rear of the case','Above the cooler','Below the cooler'],a:'Toward the front of the case'}]};
-const FMT={'2d':'2D picture','ar':'AR model'};
-const PERC=f=>[['spatial',`The ${f} helped me understand where the components are positioned.`],['focus',`I stayed focused while using the ${f}.`],['ease',`It was easy to look around and interact with the ${f}.`],['clarity',`The components and labels were clear in the ${f}.`],['effort',`I had to put in a lot of mental effort to understand the ${f}.`],['useful',`The ${f} would be useful for learning other topics.`],['discomfort_rev',`I felt dizzy or uncomfortable while using the ${f}.`]];
-const CMP=[['cmp_understand','The AR model helped me understand the PC case better than the 2D picture.'],['cmp_engage','The AR model was more engaging than the 2D picture.'],['cmp_hard','The AR model was harder to use than the 2D picture.'],['cmp_prefer','I would choose the AR model over the 2D picture to study a new topic.']];
+{id:'B1',t:'s',q:'Which component lies flat on the motherboard between the CPU cooler and the graphics card?',o:['M.2 SSD','RAM slots','I/O ports','CPU socket'],a:'M.2 SSD'},
+{id:'B2',t:'s',q:'On which side of the CPU cooler are the RAM slots?',o:['Toward the front of the case','Toward the rear of the case','Above the cooler','Below the cooler'],a:'Toward the front of the case'},
+{id:'B3',t:'s',q:'Which component sits at the bottom rear of the case?',o:['Power supply','Drive cage','Front fans','CPU cooler'],a:'Power supply'},
+{id:'B4',t:'s',q:'Which sticks out further from the motherboard: the RAM sticks or the graphics card?',o:['The graphics card','The RAM sticks','They stick out the same amount','Neither; both lie flat'],a:'The graphics card'},
+{id:'B5',t:'c',q:'Which component sits directly in the path of air coming from the lower front fan?',o:['Graphics card','Power supply','CPU cooler','M.2 SSD'],a:'Graphics card'},
+{id:'B6',t:'c',q:'Where are the hard disk drives kept?',o:['In the drive cage at the bottom front','On the motherboard, below the CPU cooler','In a bay at the bottom rear','In a bay at the top front'],a:'In the drive cage at the bottom front'},
+{id:'B7',t:'s',q:'Which component is right next to the I/O ports?',o:['Rear fan','Drive cage','Front fans','Power supply'],a:'Rear fan'}]};
+const FMT={'2d':'2D pictures','ar':'AR model'};
+/* User Experience Questionnaire, short version (UEQ-S): Schrepp, Hinderks & Thomaschewski (2017). Adopted unchanged.
+   7-point semantic differential, negative term left; coded -3..+3. Items 1-4 pragmatic quality, 5-8 hedonic quality. */
+const UEQS=[['ueq1','obstructive','supportive'],['ueq2','complicated','easy'],['ueq3','inefficient','efficient'],['ueq4','confusing','clear'],
+ ['ueq5','boring','exciting'],['ueq6','not interesting','interesting'],['ueq7','conventional','inventive'],['ueq8','usual','leading edge']];
+/* Cognitive load naive-rating questionnaire: Klepsch, Schmitz & Seufert (2017), improved version, published English wording. Adopted unchanged.
+   7-point scale from absolutely wrong (1) to absolutely right (7). ICL 2 items, ECL 3 items, GCL 2 items. */
+const CLQ=[['icl1','For this task, many things needed to be kept in mind simultaneously.'],['icl2','This task was very complex.'],
+ ['ecl1','During this task, it was exhausting to find the important information.'],['ecl2','The design of this task was very inconvenient for learning.'],
+ ['ecl3','During this task, it was difficult to recognize and link the crucial information.'],
+ ['gcl1','I made an effort, not only to understand several details, but to understand the overall context.'],
+ ['gcl2','My point while dealing with the task was to understand everything correct.']];
 
 /* ===== 3D PC case (units = metres, model ~30 cm long, 32 cm tall, 15 cm wide) ===== */
 const PARTS=[['Motherboard','The main circuit board. Every other component connects to it, directly or by cable.'],
@@ -292,48 +326,93 @@ const screen=h=>{if(cleanup){cleanup();cleanup=null}
 const skipBtn=()=>DEV?'<button type="button" class="alt" id="sk">Skip</button>':'';
 const next=()=>{si++;steps[si]()};
 const mc=(k,q,o)=>`<fieldset data-r data-n="${k}"><legend>${q}</legend>${o.map(v=>`<label class="o"><input type="radio" name="${k}" value="${v}"> ${v}</label>`).join('')}</fieldset>`;
-const lk=(k,q)=>`<fieldset data-r data-n="${k}"><legend>${q}</legend><div class="lk">${[1,2,3,4,5].map(n=>`<label><input type="radio" name="${k}" value="${n}">${n}</label>`).join('')}</div><div class="ends"><span>Strongly disagree</span><span>Strongly agree</span></div></fieldset>`;
+const lk7=(k,q,lo,hi)=>`<fieldset data-r data-n="${k}"><legend>${q}</legend><div class="lk lk7">${[1,2,3,4,5,6,7].map(n=>`<label><input type="radio" name="${k}" value="${n}">${n}</label>`).join('')}</div><div class="ends"><span>${lo}</span><span>${hi}</span></div></fieldset>`;
+const sd=(k,l,r)=>`<fieldset data-r data-n="${k}" class="sd"><legend class="vh">${l} or ${r}</legend><div class="sdw"><span>${l}</span><span>${r}</span></div><div class="sdc">${[1,2,3,4,5,6,7].map(n=>`<label><input type="radio" name="${k}" value="${n}" aria-label="${n} of 7, from ${l} to ${r}"></label>`).join('')}</div></fieldset>`;
 function form(title,intro,html,cb){screen(`<h2>${title}</h2><p class="in">${intro}</p><form id="f">${html}<p class="err" id="e"></p><div class="acts"><button>Continue</button>${DEV?'<button type="button" class="alt" id="sk">Skip</button>':''}</div></form>`);
  if(DEV)$('#sk').onclick=()=>cb({skipped:'yes'});
  $('#f').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);for(const f of e.target.querySelectorAll('fieldset[data-r]'))if(!fd.has(f.dataset.n)){$('#e').textContent='Please answer every question.';f.scrollIntoView({block:'center'});return}cb(Object.fromEntries(fd));}}
 function timed(btn,sec,label){if(DEV){btn.disabled=false;btn.textContent=label;return}let t=sec;btn.disabled=true;const i=setInterval(()=>{t--;btn.textContent=t>0?`${label} (${t}s)`:label;if(t<=0){btn.disabled=false;clearInterval(i)}},1000);btn.textContent=`${label} (${t}s)`}
 
 /* ===== Steps ===== */
-function consent(){screen(`<h1>WebAR PC Hardware Learning</h1>
-<p>You will study the inside of a desktop computer case in two ways (a 2D picture and an AR model), answer short quizzes, and rate each experience.</p>
-<p><b>Your privacy:</b> participation is voluntary and you can stop at any time. We do not collect your name, matric number, email or IP address. The camera is used only on your phone to show the AR model; no photos or video are recorded or sent. This is not graded.</p>
-<form id="f" style="margin-top:30px"><label class="o cb"><input type="checkbox" id="ok"> I am 18 or older and agree to take part.</label><p class="err" id="e"></p><div class="acts"><button>Start</button>${skipBtn()}</div></form>`);
+function consent(){
+ if(!DEV&&LS.get('webar_done')){screen(`<h1>WebAR PC Hardware Learning</h1><p>This phone has already been used to take part. Thank you.</p><p class="in">If someone else is using this phone to take part for the first time, they can continue.</p><div class="acts"><button id="go">Continue as a new participant</button></div>`);$('#go').onclick=()=>{LS.del('webar_done');consent()};return}
+ screen(`<h1>WebAR PC Hardware Learning</h1>
+<p>This study is part of a final year project at Universiti Malaysia Kelantan. It compares how well students understand the inside of a desktop computer when they study it from 2D pictures and from an augmented reality (AR) model.</p>
+<h4>What you will do</h4><p>About 15 minutes. You will study the PC case twice, once as 2D pictures and once as an AR model placed in your room. After each, you will rate the experience and answer a short quiz from memory. You need an Android phone with Chrome and a table or other flat surface.</p>
+<h4>Your privacy</h4><p>Taking part is voluntary and you can stop at any time by closing this page; unfinished answers are not saved. We do not ask for your name, matric number or email. Your answers are stored anonymously in the researcher's Google Sheet and used only for this project. The camera is used only on your phone to show the AR model; no photos or video are recorded or sent. The quiz is not graded.</p>
+<p class="in">Researcher: ${CONFIG.RESEARCHER}${CONFIG.CONTACT?`. Contact: ${CONFIG.CONTACT}`:''}.</p>
+<form id="f" style="margin-top:30px"><label class="o cb"><input type="checkbox" id="ok"> I am 18 or older and I agree to take part.</label><p class="err" id="e"></p><div class="acts"><button id="go">Start</button>${skipBtn()}</div></form>`);
  if(DEV)$('#sk').onclick=next;
- $('#f').onsubmit=e=>{e.preventDefault();if(!$('#ok').checked){$('#e').textContent='Please tick the box to continue.';return}next()}}
-function about(){form('About you','Two quick questions.',
- mc('device','Which phone are you using?',['iPhone','Android','Other'])+mc('prior_ar','How often have you used AR before?',['Never','1 to 3 times','Often']),a=>{D.about=a;
- const FO=DEV&&new URLSearchParams(location.search).get('order');
+ $('#f').onsubmit=async e=>{e.preventDefault();if(!$('#ok').checked){$('#e').textContent='Please tick the box to continue.';return}
+  if(CONFIG.REQUIRE_AR&&!DEV){$('#go').disabled=true;$('#e').textContent='Checking your phone…';
+   const ok=!!(navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar').catch(()=>false));
+   if(!ok){screen(`<h2>This phone or browser cannot show the AR model</h2><p>The study needs Chrome on an Android phone that supports AR.</p><ul><li>If you opened this link inside another app (for example WhatsApp or Telegram), open it in Chrome instead.</li><li>If you are already using Chrome on Android, update <b>Google Play Services for AR</b> in the Play Store and try again.</li><li>iPhones cannot show this AR model in the browser, so they cannot take part.</li></ul><p class="in">Thank you for your interest.</p>`);return}}
+  next()}}
+function about(){form('About you','Three quick questions.',
+ mc('device','Which phone are you using?',['Android','iPhone','Other'])+mc('prior_ar','How often have you used AR before?',['Never','1 to 3 times','Often'])+mc('built_pc','Have you ever opened up or built a desktop computer?',['Yes','No']),a=>{D.about=a;
+ const FO=DEV&&QS.get('order');
  if(!D.order){D.order=FO==='2d'?['2d','ar']:FO==='ar'?['ar','2d']:Math.random()<.5?['2d','ar']:['ar','2d'];D.forms=Math.random()<.5?['A','B']:['B','A']}
- steps=[consent,about];D.order.forEach((m,i)=>steps.push(()=>stage(m,i),()=>quiz(m,D.forms[i]),()=>perc(m)));steps.push(compare,done);
+ steps=[consent,about];D.order.forEach((m,i)=>steps.push(()=>stage(m,i),()=>clq(m),()=>ueqs(m),()=>quiz(m,D.forms[i])));steps.push(finalq,done);
  si=1;next()})}
 function stage(m,i){D.stages[m]=D.stages[m]||{pos:i+1};const t0=Date.now();
  const fin=()=>{D.stages[m].seconds=Math.round((Date.now()-t0)/1000);next()};
  const skip=()=>{D.stages[m].skipped=true;fin()};
- if(m==='2d'){screen(`<h2>Study the PC case</h2><p class="in">Look carefully at both pictures for at least ${CONFIG.MIN_SECONDS} seconds. You will be quizzed from memory afterwards.</p>
+ if(m==='2d'){screen(`<h2>Study the PC case</h2><p class="in">Look carefully at both pictures for at least ${CONFIG.MIN_SECONDS} seconds. Afterwards you will rate the experience and answer a short quiz from memory.</p>
 <figure class="plate"><img class="v" alt="Side view of the inside of a PC case, side panel removed, with labelled components" src="${snapshot('side')}"><figcaption>Figure 1. Side view, side panel removed.</figcaption></figure>
 <figure class="plate"><img class="v" alt="Angled view of the inside of a PC case from the front, with labelled components" src="${snapshot('angle')}"><figcaption>Figure 2. Angled view from the front.</figcaption></figure>
 <div class="acts"><button id="go"></button>${skipBtn()}</div>
 <h3 class="notes">Component descriptions<em>Tap a part to read about it</em></h3>${partsHTML()}`);
   track($('.pts'),D.stages[m]);const b=$('#go');timed(b,CONFIG.MIN_SECONDS,'Continue');b.onclick=fin;if(DEV)$('#sk').onclick=skip}
- else{screen(`<h2>Study the PC case in AR</h2><p class="in">Point your camera at a flat surface such as a table. When the yellow ring appears, tap to place the case. Drag sideways to turn it, drag up or down to tilt it, pinch to resize, and tap Parts to read about each component. You will be quizzed from memory afterwards.</p><div class="acts"><button id="go">Start AR</button>${skipBtn()}</div>`);
+ else{screen(`<h2>Study the PC case in AR</h2><p class="in">Point your camera at a flat surface such as a table. When the yellow ring appears, tap to place the case. Drag sideways to turn it, drag up or down to tilt it, pinch to resize, and tap Parts to read about each component. Afterwards you will rate the experience and answer a short quiz from memory.</p><div class="acts"><button id="go">Start AR</button>${skipBtn()}</div>`);
   $('#go').onclick=()=>startAR(D.stages[m],fin);if(DEV)$('#sk').onclick=skip}}
+function clq(m){form(`The task you just completed`,`The statements below are about the task you have just completed: studying the PC case with the ${FMT[m]}. Rate each statement from 1 (absolutely wrong) to 7 (absolutely right).`,
+ CLQ.map(([k,q])=>lk7(k,q,'Absolutely wrong','Absolutely right')).join(''),a=>{D.stages[m].cl=a;next()})}
+function ueqs(m){form(`Your impression of the ${FMT[m]}`,`Each line below is a pair of opposite words that may describe the ${FMT[m]}. The circles are steps between the two words. Tick the circle that best matches your impression. Decide quickly; there are no right or wrong answers.`,
+ UEQS.map(([k,l,r])=>sd(k,l,r)).join(''),a=>{D.stages[m].ueq=a;next()})}
 function quiz(m,f){const items=BANK[f].map(x=>({...x,o:shuffle(x.o)}));D.stages[m].form=f;
- form('Quiz from memory','Do not go back to the model. Choose the best answer.',items.map((x,i)=>mc('q'+i,x.q,x.o)).join(''),a=>{
-  D.stages[m].items=items.map((x,i)=>({q:x.q,chosen:a['q'+i],correct:a['q'+i]===x.a}));D.stages[m].score=D.stages[m].items.filter(x=>x.correct).length;D.stages[m].max=items.length;next()})}
-function perc(m){form(`Your experience with the ${FMT[m]}`,'Rate how much you agree.',PERC(FMT[m]).map(([k,q])=>lk(k,q)).join(''),a=>{D.stages[m].perception=a;next()})}
-function compare(){form('Comparing the two','Now think about both the 2D picture and the AR model.',CMP.map(([k,q])=>lk(k,q)).join('')+mc('preference','Overall, which helped you learn more?',['The AR model','The 2D picture','No difference'])+`<fieldset data-n="comment"><legend>Anything else? (optional, please do not include personal details)</legend><textarea name="comment" rows="3"></textarea></fieldset>`,a=>{D.compare=a;next()})}
+ form('Quiz from memory','Answer from memory. Choose the best answer for each question.',items.map((x,i)=>mc('q'+i,x.q,x.o)).join(''),a=>{
+  const it=items.map((x,i)=>({id:x.id,t:x.t,chosen:a['q'+i]||null,correct:a['q'+i]===x.a}));const st=D.stages[m];
+  st.items=it;st.score=it.filter(x=>x.correct).length;st.spatial=it.filter(x=>x.correct&&x.t==='s').length;st.concept=it.filter(x=>x.correct&&x.t==='c').length;st.max=it.length;next()})}
+function finalq(){form('One last question','Think about both the 2D pictures and the AR model.',
+ mc('preference','Overall, which helped you learn more?',['The AR model','The 2D pictures','No difference'])+`<fieldset data-n="comment"><legend>Anything else you would like to say? (optional; please do not include personal details)</legend><textarea name="comment" rows="3"></textarea></fieldset>`,a=>{D.compare=a;next()})}
+
+/* ===== One analysis-ready row per participant (column names are SPSS-safe) ===== */
+function flatten(){
+ const r={},num=v=>v===undefined||v===null||v===''?'':Number(v),mean=a=>{a=a.filter(v=>v!=='');return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*1000)/1000:''};
+ r.pid=D.pid;r.dev=D.dev?1:0;r.started=D.started;r.finished=D.finished||'';r.total_sec=D.totalSeconds||'';
+ const ab=D.about||{};r.device=ab.device||'';r.prior_ar=ab.prior_ar||'';r.built_pc=ab.built_pc||'';
+ r.order=(D.order||[]).map(x=>x==='2d'?'2D':'AR').join('-');r.form_2d=(D.stages['2d']||{}).form||'';r.form_ar=(D.stages.ar||{}).form||'';
+ for(const m of ['2d','ar']){const s=D.stages[m]||{},p=m==='2d'?'twod_':'ar_';
+  r[p+'pos']=s.pos||'';r[p+'study_sec']=num(s.seconds);r[p+'skipped']=s.skipped?1:0;
+  r[p+'score']=num(s.score);r[p+'spatial']=num(s.spatial);r[p+'concept']=num(s.concept);
+  const cl=s.cl||{};CLQ.forEach(([k])=>r[p+k]=num(cl[k]));
+  r[p+'icl']=mean(['icl1','icl2'].map(k=>r[p+k]));r[p+'ecl']=mean(['ecl1','ecl2','ecl3'].map(k=>r[p+k]));r[p+'gcl']=mean(['gcl1','gcl2'].map(k=>r[p+k]));
+  const u=s.ueq||{};UEQS.forEach(([k])=>r[p+k]=u[k]?Number(u[k])-4:'');
+  r[p+'ueq_prag']=mean([1,2,3,4].map(i=>r[p+'ueq'+i]));r[p+'ueq_hed']=mean([5,6,7,8].map(i=>r[p+'ueq'+i]));r[p+'ueq_all']=mean([1,2,3,4,5,6,7,8].map(i=>r[p+'ueq'+i]));
+  r[p+'parts_opened']=new Set(s.partsOpened||[]).size}
+ for(const f of ['A','B'])BANK[f].forEach(x=>{const it=[...((D.stages['2d']||{}).items||[]),...((D.stages.ar||{}).items||[])].find(i=>i.id===x.id);r[x.id]=it?(it.correct?1:0):''});
+ const ar=D.stages.ar||{};r.ar_mode=ar.arMode||'';r.ar_reason=ar.arReason||'';r.ar_placement=ar.placement||'';r.ar_place_sec=num(ar.placedAtSec);r.ar_hittest_error=ar.hitTestError||'';
+ const c=D.compare||{};r.preference=c.preference||'';r.comment=c.comment||'';r.ua=D.ua;
+ return r}
+
+/* ===== Saving: POST to Google Apps Script; kept on the phone until the server confirms, and resent on the next visit ===== */
+async function submit(payload){const body=JSON.stringify(payload);
+ try{const res=await fetch(CONFIG.SUBMIT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,redirect:'follow'});const j=await res.json();if(j&&j.ok)return 'saved';throw new Error(j&&j.error||'server')}
+ catch(e){try{await fetch(CONFIG.SUBMIT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body});return 'sent'}catch(e2){return 'failed'}}}
 function done(){D.finished=new Date().toISOString();D.totalSeconds=Math.round((new Date(D.finished)-new Date(D.started))/1000);
- screen(`<h2>Thank you</h2><p id="s" class="in">Saving your answers…</p><p><button id="dl" class="alt" hidden>Download a backup copy</button></p>`);
- const j=JSON.stringify(D);const set=t=>$('#s').textContent=t;
- if(DEV){set('Developer mode: nothing was submitted. Download the copy below to inspect the data.');$('#dl').hidden=false}
- else if(CONFIG.SUBMIT_URL){fetch(CONFIG.SUBMIT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:j}).then(()=>set('Your answers were submitted. You can close this page.')).catch(()=>{set('Could not submit. Please download the backup copy and send it to the researcher.');$('#dl').hidden=false})}
- else{set('Preview mode: no server is set, so nothing was sent. Download the copy below to inspect the data.');$('#dl').hidden=false}
- $('#dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([j],{type:'application/json'}));a.download=D.pid+'.json';a.click()}}
+ screen(`<h2>Thank you</h2><p id="s" class="in">Saving your answers…</p><div class="acts"><button id="rt" hidden>Try again</button><button id="dl" class="alt" hidden>Download a backup copy</button></div>`);
+ const payload={flat:flatten(),raw:D},j=JSON.stringify(payload),set=t=>$('#s').textContent=t;
+ $('#dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([j],{type:'application/json'}));a.download=D.pid+'.json';a.click()};
+ if(DEV&&!DEVSEND){set('Developer mode: nothing was submitted. Add &send to the address to test saving. You can download the record below.');$('#dl').hidden=false;return}
+ if(!CONFIG.SUBMIT_URL){set('Preview mode: no saving address is set, so nothing was sent. You can download the record below.');$('#dl').hidden=false;return}
+ if(!DEV)LS.set('webar_pending',j);
+ const go=async()=>{$('#rt').hidden=true;set('Saving your answers…');const st=await submit(payload);
+  if(st==='failed'){set('Your answers could not be sent. Check your internet connection and tap Try again.');$('#rt').hidden=false;$('#dl').hidden=false;return}
+  if(st==='saved')LS.del('webar_pending');if(!DEV)LS.set('webar_done','1');
+  set('Your answers have been saved. Thank you for taking part. You can close this page now.')};
+ $('#rt').onclick=go;go()}
+/* resend a record that was not confirmed last time (the sheet ignores duplicates) */
+(async()=>{const p=LS.get('webar_pending');if(!p||DEV||!CONFIG.SUBMIT_URL)return;try{if(await submit(JSON.parse(p))==='saved')LS.del('webar_pending')}catch(e){}})();
 
 /* ===== AR stage ===== */
 async function startAR(rec,fin){
@@ -376,7 +455,7 @@ async function webxr(rec,fin){
   if(placed)ctl.update();R.render(S,C)});
  s.addEventListener('end',()=>{R.setAnimationLoop(null);R.dispose();R.domElement.remove();o.style.display='none';pp.style.display='none';dbg.style.display='none';rec.placedAtSec=placeT;rec.placed=placed;fin()})}
 async function fallback(rec,fin){
- screen(`<h2>Study the PC case in 3D</h2><p class="in">AR surface tracking is not available on this phone or browser, so use this 3D view instead.<br><small>Reason: ${rec.arReason||'unknown'}</small> Drag sideways to turn it, drag up or down to tilt it, and pinch to resize. You will be quizzed from memory afterwards.</p><div id="fbw"><video id="fv" playsinline muted autoplay></video></div><div class="acts"><button id="go"></button><button type="button" class="alt" id="rsv">Reset view</button></div><h3 class="notes">Component descriptions<em>Tap a part to read about it</em></h3>${partsHTML()}`);track($('.pts'),rec);
+ screen(`<h2>Study the PC case in 3D</h2><p class="in">AR surface tracking is not available on this phone or browser, so use this 3D view instead.<br><small>Reason: ${rec.arReason||'unknown'}</small> Drag sideways to turn it, drag up or down to tilt it, and pinch to resize. Afterwards you will rate the experience and answer a short quiz from memory.</p><div id="fbw"><video id="fv" playsinline muted autoplay></video></div><div class="acts"><button id="go"></button><button type="button" class="alt" id="rsv">Reset view</button></div><h3 class="notes">Component descriptions<em>Tap a part to read about it</em></h3>${partsHTML()}`);track($('.pts'),rec);
  const t0=Date.now();let stream=null;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('#fv').srcObject=stream}catch(e){rec.camera='denied'}
  const R=new THREE.WebGLRenderer({antialias:true,alpha:true}),w=$('#fbw');R.setPixelRatio(devicePixelRatio);R.setSize(w.clientWidth,w.clientHeight);w.appendChild(R.domElement);
  const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(45,w.clientWidth/w.clientHeight,.01,5);lights(S,R);const M=board();S.add(M);C.position.set(.30,.18,.62);C.lookAt(0,0,0);M.rotation.y=Math.atan2(.30,.62);
