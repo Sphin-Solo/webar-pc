@@ -132,6 +132,7 @@ form:not(.numbered) label.o{gap:0}
 const CONFIG={
  SUBMIT_URL:'https://script.google.com/macros/s/AKfycbwTLnf1LFX5tWA9X-BAdSNankzj1y1_SjOcSrr3KHJm9mI98J8U_2cBKD-3omrKnLay/exec',        /* Google Apps Script web app URL that saves responses to Google Sheets (see apps-script/Code.gs) */
  MIN_SECONDS:10,       /* minimum study time per stage, in seconds */
+ QUIZ_FIRST:true,      /* true: learning task, then comprehension test, then ratings. false: ratings before the test (the order used by Klepsch & Seufert, 2020) */
  REQUIRE_AR:true,      /* only phones that can show WebAR (Chrome on Android) can take part */
  RESEARCHER:'Amirul Sufian bin Mohd Sabrai, Faculty of Data Science and Computing, Universiti Malaysia Kelantan',
  CONTACT:'s24b0376@siswa.umk.edu.my'            /* an email address participants can write to, shown on the consent screen */
@@ -165,17 +166,20 @@ B:[
 {id:'B6',t:'d',q:'If a side panel were fitted over the open side, which part would sit closer to it: the CPU cooler or the RAM sticks?',o:['The CPU cooler','The RAM sticks','Both are the same distance from it','Neither; both sit against the back wall'],a:'The CPU cooler'},
 {id:'B7',t:'d',q:'If a side panel were fitted over the open side, which part would sit closer to it: the power supply or the graphics card?',o:['The power supply','The graphics card','Both are the same distance from it','Neither; both sit against the back wall'],a:'The power supply'}]};
 const FMT={'2d':'2D pictures','ar':'AR model'};
-/* User Experience Questionnaire, short version (UEQ-S): Schrepp, Hinderks & Thomaschewski (2017). Adopted unchanged.
+/* User Experience Questionnaire, short version (UEQ-S), adopted unchanged from Schrepp, Kollmorgen & Thomaschewski (2023),
+   Journal of User Experience 18(2), 86-104 (originally Schrepp, Hinderks & Thomaschewski, 2017).
    7-point semantic differential, negative term left; coded -3..+3. Items 1-4 pragmatic quality, 5-8 hedonic quality. */
 const UEQS=[['ueq1','obstructive','supportive'],['ueq2','complicated','easy'],['ueq3','inefficient','efficient'],['ueq4','confusing','clear'],
  ['ueq5','boring','exciting'],['ueq6','not interesting','interesting'],['ueq7','conventional','inventive'],['ueq8','usual','leading edge']];
-/* Cognitive load naive-rating questionnaire: Klepsch, Schmitz & Seufert (2017), improved version, published English wording. Adopted unchanged.
-   7-point scale from absolutely wrong (1) to absolutely right (7). ICL 2 items, ECL 3 items, GCL 2 items. */
+/* Cognitive load questionnaire (CLQ), adopted unchanged from Klepsch & Seufert (2020), Instructional Science 48, 45-77, Appendix 1, Table 10
+   (originally Klepsch, Schmitz & Seufert, 2017). Items in the order of Table 10; the third GCL item is left out because germane load
+   is not varied on purpose (as recommended there). 7-point scale from completely wrong (1) to absolutely right (7). */
 const CLQ=[['icl1','For this task, many things needed to be kept in mind simultaneously.'],['icl2','This task was very complex.'],
- ['ecl1','During this task, it was exhausting to find the important information.'],['ecl2','The design of this task was very inconvenient for learning.'],
- ['ecl3','During this task, it was difficult to recognize and link the crucial information.'],
  ['gcl1','I made an effort, not only to understand several details, but to understand the overall context.'],
- ['gcl2','My point while dealing with the task was to understand everything correct.']];
+ ['gcl2','My point while dealing with the task was to understand everything correct.'],
+ ['ecl1','During this task, it was exhausting to find the important information.'],['ecl2','The design of this task was very inconvenient for learning.'],
+ ['ecl3','During this task, it was difficult to recognize and link the crucial information.']];
+const SEC=CONFIG.QUIZ_FIRST?{quiz:'B',cl:'C',ueq:'D'}:{cl:'B',ueq:'C',quiz:'D'};
 
 /* ===== 3D PC case (units = metres, model ~30 cm long, 32 cm tall, 15 cm wide) ===== */
 const PARTS=[['Motherboard','The main circuit board. Every other component connects to it, directly or by cable.'],
@@ -327,7 +331,7 @@ const bar=()=>`<div class="prog"><span>${String(si).padStart(2,'0')} / ${String(
 let cleanup=null;
 const back=()=>{if(si>0){si--;steps[si]()}};
 const screen=h=>{if(cleanup){cleanup();cleanup=null}
- app.innerHTML=bar()+(DEV?`<div class="devbar"><span class="devtag">Developer mode: Skip shown, waits removed, nothing submitted${DEVSEND?' (except with &send)':''}. Saving link ends in: ${CONFIG.SUBMIT_URL?CONFIG.SUBMIT_URL.split('/s/')[1].slice(-10,-5):'none'}</span>${si>0?'<button type="button" class="alt" id="bk">Back</button>':''}</div>`:'')+h;
+ app.innerHTML=bar()+(DEV?`<div class="devbar"><span class="devtag">Developer mode: Skip shown, waits removed, nothing submitted${DEVSEND?' (except with &send)':''}. Saving link ends in: ${CONFIG.SUBMIT_URL?(CONFIG.SUBMIT_URL.split('/s/')[1]||CONFIG.SUBMIT_URL).slice(-10,-5):'none'}</span>${si>0?'<button type="button" class="alt" id="bk">Back</button>':''}</div>`:'')+h;
  if(DEV&&si>0)$('#bk').onclick=back;scrollTo(0,0)};
 const skipBtn=()=>DEV?'<button type="button" class="alt" id="sk">Skip</button>':'';
 const next=()=>{si++;steps[si]()};
@@ -369,7 +373,7 @@ function about(){form('Section A: Respondent Information','These details let the
  D.about={name:v('name'),matric:v('matric').toUpperCase(),university:umk?'UMK':v('uni_other'),faculty:umk?v('faculty_umk'):v('faculty_other'),year:a.year,device:a.device,prior_ar:a.prior_ar,built_pc:a.built_pc};
  const FO=DEV&&QS.get('order');
  if(!D.order){D.order=FO==='2d'?['2d','ar']:FO==='ar'?['ar','2d']:Math.random()<.5?['2d','ar']:['ar','2d'];D.forms=Math.random()<.5?['A','B']:['B','A']}
- steps=[consent,about];D.order.forEach((m,i)=>steps.push(()=>stage(m,i),()=>clq(m),()=>ueqs(m),()=>quiz(m,D.forms[i])));steps.push(finalq,done);
+ steps=[consent,about];D.order.forEach((m,i)=>CONFIG.QUIZ_FIRST?steps.push(()=>stage(m,i),()=>quiz(m,D.forms[i]),()=>clq(m),()=>ueqs(m)):steps.push(()=>stage(m,i),()=>clq(m),()=>ueqs(m),()=>quiz(m,D.forms[i])));steps.push(finalq,done);
  si=1;next()},()=>{
  /* show the UMK faculty list or the other-university boxes; hidden parts are disabled so they are not required */
  const sync=()=>{const v=(document.querySelector('input[name=university]:checked')||{}).value,umk=v==='Universiti Malaysia Kelantan (UMK)';
@@ -378,20 +382,20 @@ function about(){form('Section A: Respondent Information','These details let the
 function stage(m,i){D.stages[m]=D.stages[m]||{pos:i+1};const t0=Date.now(),bk=i===0&&!DEV?'<button type="button" class="alt" id="bka">Back to Section A</button>':'';
  const fin=()=>{D.stages[m].seconds=Math.round((Date.now()-t0)/1000);next()};
  const skip=()=>{D.stages[m].skipped=true;fin()};
- if(m==='2d'){screen(`<h2>Learning Task: 2D Pictures</h2><p class="in">Look carefully at both pictures for at least ${CONFIG.MIN_SECONDS} seconds. Afterwards you will rate the experience and answer a short quiz from memory.</p>
+ if(m==='2d'){screen(`<h2>Learning Task: 2D Pictures</h2><p class="in">Look carefully at both pictures for at least ${CONFIG.MIN_SECONDS} seconds. ${CONFIG.QUIZ_FIRST?'Afterwards you will answer a short quiz from memory and then rate the experience.':'Afterwards you will rate the experience and answer a short quiz from memory.'}</p>
 <figure class="plate"><img class="v" alt="Side view of the inside of a PC case, side panel removed, with labelled components" src="${snapshot('side')}"><figcaption>Figure 1. Side view, side panel removed.</figcaption></figure>
 <figure class="plate"><img class="v" alt="Angled view of the inside of a PC case from the front, with labelled components" src="${snapshot('angle')}"><figcaption>Figure 2. Angled view from the front.</figcaption></figure>
 <div class="acts"><button id="go"></button>${bk}${skipBtn()}</div>
 <h3 class="notes">Component descriptions<em>Tap a part to read about it</em></h3>${partsHTML()}`);
   track($('.pts'),D.stages[m]);const b=$('#go');timed(b,CONFIG.MIN_SECONDS,'Continue');b.onclick=fin;if(DEV)$('#sk').onclick=skip;if(bk)$('#bka').onclick=back}
- else{screen(`<h2>Learning Task: AR Model</h2><p class="in">Point your camera at a flat surface such as a table. When the yellow ring appears, tap to place the case. Drag sideways to turn it, drag up or down to tilt it, pinch to resize, and tap Parts to read about each component. Afterwards you will rate the experience and answer a short quiz from memory.</p><div class="acts"><button id="go">Start AR</button>${bk}${skipBtn()}</div>`);
+ else{screen(`<h2>Learning Task: AR Model</h2><p class="in">Point your camera at a flat surface such as a table. When the yellow ring appears, tap to place the case. Drag sideways to turn it, drag up or down to tilt it, pinch to resize, and tap Parts to read about each component. ${CONFIG.QUIZ_FIRST?'Afterwards you will answer a short quiz from memory and then rate the experience.':'Afterwards you will rate the experience and answer a short quiz from memory.'}</p><div class="acts"><button id="go">Start AR</button>${bk}${skipBtn()}</div>`);
   $('#go').onclick=()=>startAR(D.stages[m],fin);if(DEV)$('#sk').onclick=skip;if(bk)$('#bka').onclick=back}}
-function clq(m){form(`Section B: Cognitive Load<span class="ssub">${FMT[m]}</span>`,`The statements below are about the task you have just completed: studying the PC case with the ${FMT[m]}. Rate each statement from 1 (absolutely wrong) to 7 (absolutely right).`,
- CLQ.map(([k,q])=>lk7(k,q,'Absolutely wrong','Absolutely right')).join(''),a=>{D.stages[m].cl=a;next()})}
-function ueqs(m){form(`Section C: User Experience<span class="ssub">${FMT[m]}</span>`,`Each line below is a pair of opposite words that may describe the ${FMT[m]}. The circles are steps between the two words. Tick the circle that best matches your impression. Decide quickly; there are no right or wrong answers.`,
+function clq(m){form(`Section ${SEC.cl}: Cognitive Load<span class="ssub">${FMT[m]}</span>`,`The statements below are about the learning task: studying the PC case with the ${FMT[m]}${CONFIG.QUIZ_FIRST?', not the quiz you just answered':''}. Rate each statement from 1 (completely wrong) to 7 (absolutely right).`,
+ CLQ.map(([k,q])=>lk7(k,q,'Completely wrong','Absolutely right')).join(''),a=>{D.stages[m].cl=a;next()})}
+function ueqs(m){form(`Section ${SEC.ueq}: User Experience<span class="ssub">${FMT[m]}</span>`,`Each line below is a pair of opposite words that may describe the ${FMT[m]}. The circles are steps between the two words. Tick the circle that best matches your impression. Decide quickly; there are no right or wrong answers.`,
  UEQS.map(([k,l,r])=>sd(k,l,r)).join(''),a=>{D.stages[m].ueq=a;next()})}
 function quiz(m,f){const items=BANK[f].map(x=>({...x,o:shuffle(x.o)}));D.stages[m].form=f;
- form(`Section D: Comprehension Test<span class="ssub">${FMT[m]}</span>`,'Answer from memory. Choose the best answer for each question.',items.map((x,i)=>mc('q'+i,x.q,x.o)).join(''),a=>{
+ form(`Section ${SEC.quiz}: Comprehension Test<span class="ssub">${FMT[m]}</span>`,'Answer from memory. Choose the best answer for each question.',items.map((x,i)=>mc('q'+i,x.q,x.o)).join(''),a=>{
   const it=items.map((x,i)=>({id:x.id,t:x.t,chosen:a['q'+i]||null,correct:a['q'+i]===x.a}));const st=D.stages[m];
   st.items=it;st.score=it.filter(x=>x.correct).length;st.layout=it.filter(x=>x.correct&&x.t==='l').length;st.depth=it.filter(x=>x.correct&&x.t==='d').length;st.max=it.length;next()},()=>$('#f').classList.add('numbered'))}
 function finalq(){form('Section E: Overall Preference','Think about both the 2D pictures and the AR model.',
@@ -476,7 +480,7 @@ async function webxr(rec,fin){
   if(placed)ctl.update();R.render(S,C)});
  s.addEventListener('end',()=>{R.setAnimationLoop(null);R.dispose();R.domElement.remove();o.style.display='none';pp.style.display='none';dbg.style.display='none';rec.placedAtSec=placeT;rec.placed=placed;fin()})}
 async function fallback(rec,fin){
- screen(`<h2>Learning Task: 3D Model</h2><p class="in">AR surface tracking is not available on this phone or browser, so use this 3D view instead.<br><small>Reason: ${rec.arReason||'unknown'}</small> Drag sideways to turn it, drag up or down to tilt it, and pinch to resize. Afterwards you will rate the experience and answer a short quiz from memory.</p><div id="fbw"><video id="fv" playsinline muted autoplay></video></div><div class="acts"><button id="go"></button><button type="button" class="alt" id="rsv">Reset view</button></div><h3 class="notes">Component descriptions<em>Tap a part to read about it</em></h3>${partsHTML()}`);track($('.pts'),rec);
+ screen(`<h2>Learning Task: 3D Model</h2><p class="in">AR surface tracking is not available on this phone or browser, so use this 3D view instead.<br><small>Reason: ${rec.arReason||'unknown'}</small> Drag sideways to turn it, drag up or down to tilt it, and pinch to resize. ${CONFIG.QUIZ_FIRST?'Afterwards you will answer a short quiz from memory and then rate the experience.':'Afterwards you will rate the experience and answer a short quiz from memory.'}</p><div id="fbw"><video id="fv" playsinline muted autoplay></video></div><div class="acts"><button id="go"></button><button type="button" class="alt" id="rsv">Reset view</button></div><h3 class="notes">Component descriptions<em>Tap a part to read about it</em></h3>${partsHTML()}`);track($('.pts'),rec);
  const t0=Date.now();let stream=null;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('#fv').srcObject=stream}catch(e){rec.camera='denied'}
  const R=new THREE.WebGLRenderer({antialias:true,alpha:true}),w=$('#fbw');R.setPixelRatio(devicePixelRatio);R.setSize(w.clientWidth,w.clientHeight);w.appendChild(R.domElement);
  const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(45,w.clientWidth/w.clientHeight,.01,5);lights(S,R);const M=board();S.add(M);C.position.set(.30,.18,.62);C.lookAt(0,0,0);M.rotation.y=Math.atan2(.30,.62);

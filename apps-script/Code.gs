@@ -93,12 +93,12 @@ function setup() {
     add(f + 'layout', 'Layout subscore: positions readable from one labelled view (items 1-3)', '0-3');
     add(f + 'depth', 'Depth and viewpoint subscore: depth order, distance to the open side, change of viewpoint (items 4-7)', '0-4');
     ['icl1', 'icl2', 'ecl1', 'ecl2', 'ecl3', 'gcl1', 'gcl2'].forEach(function (k) {
-      add(f + k, 'Cognitive load item ' + k.toUpperCase() + ' (Klepsch et al., 2017) for the ' + n, '1 = absolutely wrong ... 7 = absolutely right');
+      add(f + k, 'Cognitive load item ' + k.toUpperCase() + ' (Klepsch & Seufert, 2020) for the ' + n, '1 = completely wrong ... 7 = absolutely right');
     });
     add(f + 'icl', 'Intrinsic cognitive load, mean of ICL1-2', '1-7');
     add(f + 'ecl', 'Extraneous cognitive load, mean of ECL1-3', '1-7');
     add(f + 'gcl', 'Germane cognitive load, mean of GCL1-2', '1-7');
-    for (let i = 1; i <= 8; i++) add(f + 'ueq' + i, 'UEQ-S item ' + i + ' (Schrepp et al., 2017) for the ' + n, '-3 (negative word) ... +3 (positive word)');
+    for (let i = 1; i <= 8; i++) add(f + 'ueq' + i, 'UEQ-S item ' + i + ' (Schrepp et al., 2023) for the ' + n, '-3 (negative word) ... +3 (positive word)');
     add(f + 'ueq_prag', 'UEQ-S pragmatic quality, mean of items 1-4', '-3 to +3');
     add(f + 'ueq_hed', 'UEQ-S hedonic quality, mean of items 5-8', '-3 to +3');
     add(f + 'ueq_all', 'UEQ-S overall, mean of items 1-8', '-3 to +3');
