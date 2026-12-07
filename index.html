@@ -335,9 +335,11 @@ const mc=(k,q,o)=>`<fieldset data-r data-n="${k}"><legend>${q}</legend>${o.map(v
 const tx=(k,q,ac)=>`<fieldset data-r data-n="${k}"><legend>${q}</legend><input type="text" class="tx" name="${k}" autocomplete="${ac}" maxlength="120"></fieldset>`;
 const lk7=(k,q,lo,hi)=>`<fieldset data-r data-n="${k}"><legend>${q}</legend><div class="lk lk7">${[1,2,3,4,5,6,7].map(n=>`<label><input type="radio" name="${k}" value="${n}">${n}</label>`).join('')}</div><div class="ends"><span>${lo}</span><span>${hi}</span></div></fieldset>`;
 const sd=(k,l,r)=>`<fieldset data-r data-n="${k}" class="sd"><legend class="vh">${l} or ${r}</legend><div class="sdw"><span>${l}</span><span>${r}</span></div><div class="sdc">${[1,2,3,4,5,6,7].map(n=>`<label><input type="radio" name="${k}" value="${n}" aria-label="${n} of 7, from ${l} to ${r}"></label>`).join('')}</div></fieldset>`;
+const SAVED={};
 function form(title,intro,html,cb,after){screen(`<h2>${title}</h2><p class="in">${intro}</p><form id="f">${html}<p class="err" id="e"></p><div class="acts"><button>Continue</button>${DEV?'<button type="button" class="alt" id="sk">Skip</button>':''}</div></form>`);
  if(DEV)$('#sk').onclick=()=>cb({skipped:'yes'});
- $('#f').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);for(const f of e.target.querySelectorAll('fieldset[data-r]'))if(!f.disabled&&!String(fd.get(f.dataset.n)||'').trim()){$('#e').textContent='Please answer every question.';f.scrollIntoView({block:'center'});return}cb(Object.fromEntries(fd));};
+ const sv=SAVED[title];if(sv)for(const [k,v] of Object.entries(sv))document.querySelectorAll('#f [name="'+CSS.escape(k)+'"]').forEach(el=>{if(el.type==='radio'||el.type==='checkbox')el.checked=el.value===v;else el.value=v});
+ $('#f').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);for(const f of e.target.querySelectorAll('fieldset[data-r]'))if(!f.disabled&&!String(fd.get(f.dataset.n)||'').trim()){$('#e').textContent='Please answer every question.';f.scrollIntoView({block:'center'});return}const a=Object.fromEntries(fd);SAVED[title]=a;cb(a);};
  if(after)after()}
 function timed(btn,sec,label){if(DEV){btn.disabled=false;btn.textContent=label;return}let t=sec;btn.disabled=true;const i=setInterval(()=>{t--;btn.textContent=t>0?`${label} (${t}s)`:label;if(t<=0){btn.disabled=false;clearInterval(i)}},1000);btn.textContent=`${label} (${t}s)`}
 
@@ -357,7 +359,7 @@ function consent(){
    if(!ok){screen(`<h2>This phone or browser cannot show the AR model</h2><p>The study needs Chrome on an Android phone that supports AR.</p><ul><li>If you opened this link inside another app (for example WhatsApp or Telegram), open it in Chrome instead.</li><li>If you are already using Chrome on Android, update <b>Google Play Services for AR</b> in the Play Store and try again.</li><li>iPhones cannot show this AR model in the browser, so they cannot take part.</li></ul><p class="in">Thank you for your interest.</p>`);return}}
   next()}}
 const UMK_FACULTIES=['Faculty of Data Science and Computing (FSDK)','Faculty of Entrepreneurship and Business (FKP)','Faculty of Creative Technology and Heritage (FTKW)','Faculty of Agro-Based Industry (FIAT)','Faculty of Earth Science (FSB)','Faculty of Veterinary Medicine (FPV)','Faculty of Bioengineering and Technology (FBKT)','Faculty of Hospitality, Tourism and Wellness (FHPK)','Language Centre and General Studies (PBI)'];
-function about(){form('Section A: About you','These details let the researcher check who took part. Your answers are analysed without your name.',
+function about(){form('Section A: Respondent Information','These details let the researcher check who took part. Your answers are analysed without your name.',
  tx('name','Full name','name')+tx('matric','Matric number','off')+
  mc('university','University',['Universiti Malaysia Kelantan (UMK)','Other university'])+
  `<div id="umkf" hidden>${mc('faculty_umk','Faculty',UMK_FACULTIES)}</div><div id="othf" hidden>${tx('uni_other','Name of your university','off')}${tx('faculty_other','Faculty','off')}</div>`+
@@ -373,26 +375,26 @@ function about(){form('Section A: About you','These details let the researcher c
  const sync=()=>{const v=(document.querySelector('input[name=university]:checked')||{}).value,umk=v==='Universiti Malaysia Kelantan (UMK)';
   $('#umkf').hidden=!umk;$('#othf').hidden=!v||umk;$('#umkf').querySelectorAll('fieldset').forEach(f=>f.disabled=!umk);$('#othf').querySelectorAll('fieldset').forEach(f=>f.disabled=!v||umk)};
  document.querySelectorAll('input[name=university]').forEach(i=>i.addEventListener('change',sync));sync()})}
-function stage(m,i){D.stages[m]=D.stages[m]||{pos:i+1};const t0=Date.now();
+function stage(m,i){D.stages[m]=D.stages[m]||{pos:i+1};const t0=Date.now(),bk=i===0&&!DEV?'<button type="button" class="alt" id="bka">Back to Section A</button>':'';
  const fin=()=>{D.stages[m].seconds=Math.round((Date.now()-t0)/1000);next()};
  const skip=()=>{D.stages[m].skipped=true;fin()};
- if(m==='2d'){screen(`<h2>Study the PC case</h2><p class="in">Look carefully at both pictures for at least ${CONFIG.MIN_SECONDS} seconds. Afterwards you will rate the experience and answer a short quiz from memory.</p>
+ if(m==='2d'){screen(`<h2>Learning Task: 2D Pictures</h2><p class="in">Look carefully at both pictures for at least ${CONFIG.MIN_SECONDS} seconds. Afterwards you will rate the experience and answer a short quiz from memory.</p>
 <figure class="plate"><img class="v" alt="Side view of the inside of a PC case, side panel removed, with labelled components" src="${snapshot('side')}"><figcaption>Figure 1. Side view, side panel removed.</figcaption></figure>
 <figure class="plate"><img class="v" alt="Angled view of the inside of a PC case from the front, with labelled components" src="${snapshot('angle')}"><figcaption>Figure 2. Angled view from the front.</figcaption></figure>
-<div class="acts"><button id="go"></button>${skipBtn()}</div>
+<div class="acts"><button id="go"></button>${bk}${skipBtn()}</div>
 <h3 class="notes">Component descriptions<em>Tap a part to read about it</em></h3>${partsHTML()}`);
-  track($('.pts'),D.stages[m]);const b=$('#go');timed(b,CONFIG.MIN_SECONDS,'Continue');b.onclick=fin;if(DEV)$('#sk').onclick=skip}
- else{screen(`<h2>Study the PC case in AR</h2><p class="in">Point your camera at a flat surface such as a table. When the yellow ring appears, tap to place the case. Drag sideways to turn it, drag up or down to tilt it, pinch to resize, and tap Parts to read about each component. Afterwards you will rate the experience and answer a short quiz from memory.</p><div class="acts"><button id="go">Start AR</button>${skipBtn()}</div>`);
-  $('#go').onclick=()=>startAR(D.stages[m],fin);if(DEV)$('#sk').onclick=skip}}
-function clq(m){form(`Section B: The task you just completed<span class="ssub">${FMT[m]}</span>`,`The statements below are about the task you have just completed: studying the PC case with the ${FMT[m]}. Rate each statement from 1 (absolutely wrong) to 7 (absolutely right).`,
+  track($('.pts'),D.stages[m]);const b=$('#go');timed(b,CONFIG.MIN_SECONDS,'Continue');b.onclick=fin;if(DEV)$('#sk').onclick=skip;if(bk)$('#bka').onclick=back}
+ else{screen(`<h2>Learning Task: AR Model</h2><p class="in">Point your camera at a flat surface such as a table. When the yellow ring appears, tap to place the case. Drag sideways to turn it, drag up or down to tilt it, pinch to resize, and tap Parts to read about each component. Afterwards you will rate the experience and answer a short quiz from memory.</p><div class="acts"><button id="go">Start AR</button>${bk}${skipBtn()}</div>`);
+  $('#go').onclick=()=>startAR(D.stages[m],fin);if(DEV)$('#sk').onclick=skip;if(bk)$('#bka').onclick=back}}
+function clq(m){form(`Section B: Cognitive Load<span class="ssub">${FMT[m]}</span>`,`The statements below are about the task you have just completed: studying the PC case with the ${FMT[m]}. Rate each statement from 1 (absolutely wrong) to 7 (absolutely right).`,
  CLQ.map(([k,q])=>lk7(k,q,'Absolutely wrong','Absolutely right')).join(''),a=>{D.stages[m].cl=a;next()})}
-function ueqs(m){form(`Section C: Your impression<span class="ssub">${FMT[m]}</span>`,`Each line below is a pair of opposite words that may describe the ${FMT[m]}. The circles are steps between the two words. Tick the circle that best matches your impression. Decide quickly; there are no right or wrong answers.`,
+function ueqs(m){form(`Section C: User Experience<span class="ssub">${FMT[m]}</span>`,`Each line below is a pair of opposite words that may describe the ${FMT[m]}. The circles are steps between the two words. Tick the circle that best matches your impression. Decide quickly; there are no right or wrong answers.`,
  UEQS.map(([k,l,r])=>sd(k,l,r)).join(''),a=>{D.stages[m].ueq=a;next()})}
 function quiz(m,f){const items=BANK[f].map(x=>({...x,o:shuffle(x.o)}));D.stages[m].form=f;
- form(`Section D: Quiz from memory<span class="ssub">${FMT[m]}</span>`,'Answer from memory. Choose the best answer for each question.',items.map((x,i)=>mc('q'+i,x.q,x.o)).join(''),a=>{
+ form(`Section D: Comprehension Test<span class="ssub">${FMT[m]}</span>`,'Answer from memory. Choose the best answer for each question.',items.map((x,i)=>mc('q'+i,x.q,x.o)).join(''),a=>{
   const it=items.map((x,i)=>({id:x.id,t:x.t,chosen:a['q'+i]||null,correct:a['q'+i]===x.a}));const st=D.stages[m];
   st.items=it;st.score=it.filter(x=>x.correct).length;st.layout=it.filter(x=>x.correct&&x.t==='l').length;st.depth=it.filter(x=>x.correct&&x.t==='d').length;st.max=it.length;next()},()=>$('#f').classList.add('numbered'))}
-function finalq(){form('Section E: Final question','Think about both the 2D pictures and the AR model.',
+function finalq(){form('Section E: Overall Preference','Think about both the 2D pictures and the AR model.',
  mc('preference','Overall, which helped you learn more?',['The AR model','The 2D pictures','No difference'])+`<fieldset data-n="comment"><legend>Anything else you would like to say? (optional; please do not include personal details)</legend><textarea name="comment" rows="3"></textarea></fieldset>`,a=>{D.compare=a;next()})}
 
 /* ===== One analysis-ready row per participant (column names are SPSS-safe) ===== */
@@ -474,7 +476,7 @@ async function webxr(rec,fin){
   if(placed)ctl.update();R.render(S,C)});
  s.addEventListener('end',()=>{R.setAnimationLoop(null);R.dispose();R.domElement.remove();o.style.display='none';pp.style.display='none';dbg.style.display='none';rec.placedAtSec=placeT;rec.placed=placed;fin()})}
 async function fallback(rec,fin){
- screen(`<h2>Study the PC case in 3D</h2><p class="in">AR surface tracking is not available on this phone or browser, so use this 3D view instead.<br><small>Reason: ${rec.arReason||'unknown'}</small> Drag sideways to turn it, drag up or down to tilt it, and pinch to resize. Afterwards you will rate the experience and answer a short quiz from memory.</p><div id="fbw"><video id="fv" playsinline muted autoplay></video></div><div class="acts"><button id="go"></button><button type="button" class="alt" id="rsv">Reset view</button></div><h3 class="notes">Component descriptions<em>Tap a part to read about it</em></h3>${partsHTML()}`);track($('.pts'),rec);
+ screen(`<h2>Learning Task: 3D Model</h2><p class="in">AR surface tracking is not available on this phone or browser, so use this 3D view instead.<br><small>Reason: ${rec.arReason||'unknown'}</small> Drag sideways to turn it, drag up or down to tilt it, and pinch to resize. Afterwards you will rate the experience and answer a short quiz from memory.</p><div id="fbw"><video id="fv" playsinline muted autoplay></video></div><div class="acts"><button id="go"></button><button type="button" class="alt" id="rsv">Reset view</button></div><h3 class="notes">Component descriptions<em>Tap a part to read about it</em></h3>${partsHTML()}`);track($('.pts'),rec);
  const t0=Date.now();let stream=null;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('#fv').srcObject=stream}catch(e){rec.camera='denied'}
  const R=new THREE.WebGLRenderer({antialias:true,alpha:true}),w=$('#fbw');R.setPixelRatio(devicePixelRatio);R.setSize(w.clientWidth,w.clientHeight);w.appendChild(R.domElement);
  const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(45,w.clientWidth/w.clientHeight,.01,5);lights(S,R);const M=board();S.add(M);C.position.set(.30,.18,.62);C.lookAt(0,0,0);M.rotation.y=Math.atan2(.30,.62);
