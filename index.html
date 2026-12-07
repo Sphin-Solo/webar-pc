@@ -119,6 +119,9 @@ fieldset.sd{margin-bottom:26px}fieldset.sd legend::before{content:none}
 main ul{margin:.6em 0 .6em 1.2rem;padding:0}main li{margin:.3em 0}
 .tx{width:100%;max-width:23rem;background:transparent;color:var(--ink);border:0;border-bottom:1.5px solid var(--ink);padding:8px 2px;font:400 1.05rem var(--serif);border-radius:0}
 .tx:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+form:not(.numbered) legend::before,form:not(.numbered) label.o::before{content:none}
+form:not(.numbered) label.o{gap:0}
+.ssub{display:block;font:400 1rem var(--serif);color:var(--soft);margin-top:4px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Source+Sans+3:wght@400;600&display=swap"></head><body>
 <main id="app"></main>
@@ -354,7 +357,7 @@ function consent(){
    if(!ok){screen(`<h2>This phone or browser cannot show the AR model</h2><p>The study needs Chrome on an Android phone that supports AR.</p><ul><li>If you opened this link inside another app (for example WhatsApp or Telegram), open it in Chrome instead.</li><li>If you are already using Chrome on Android, update <b>Google Play Services for AR</b> in the Play Store and try again.</li><li>iPhones cannot show this AR model in the browser, so they cannot take part.</li></ul><p class="in">Thank you for your interest.</p>`);return}}
   next()}}
 const UMK_FACULTIES=['Faculty of Data Science and Computing (FSDK)','Faculty of Entrepreneurship and Business (FKP)','Faculty of Creative Technology and Heritage (FTKW)','Faculty of Agro-Based Industry (FIAT)','Faculty of Earth Science (FSB)','Faculty of Veterinary Medicine (FPV)','Faculty of Bioengineering and Technology (FBKT)','Faculty of Hospitality, Tourism and Wellness (FHPK)','Language Centre and General Studies (PBI)'];
-function about(){form('About you','These details let the researcher check who took part. Your answers are analysed without your name.',
+function about(){form('Section A: About you','These details let the researcher check who took part. Your answers are analysed without your name.',
  tx('name','Full name','name')+tx('matric','Matric number','off')+
  mc('university','University',['Universiti Malaysia Kelantan (UMK)','Other university'])+
  `<div id="umkf" hidden>${mc('faculty_umk','Faculty',UMK_FACULTIES)}</div><div id="othf" hidden>${tx('uni_other','Name of your university','off')}${tx('faculty_other','Faculty','off')}</div>`+
@@ -381,15 +384,15 @@ function stage(m,i){D.stages[m]=D.stages[m]||{pos:i+1};const t0=Date.now();
   track($('.pts'),D.stages[m]);const b=$('#go');timed(b,CONFIG.MIN_SECONDS,'Continue');b.onclick=fin;if(DEV)$('#sk').onclick=skip}
  else{screen(`<h2>Study the PC case in AR</h2><p class="in">Point your camera at a flat surface such as a table. When the yellow ring appears, tap to place the case. Drag sideways to turn it, drag up or down to tilt it, pinch to resize, and tap Parts to read about each component. Afterwards you will rate the experience and answer a short quiz from memory.</p><div class="acts"><button id="go">Start AR</button>${skipBtn()}</div>`);
   $('#go').onclick=()=>startAR(D.stages[m],fin);if(DEV)$('#sk').onclick=skip}}
-function clq(m){form(`The task you just completed`,`The statements below are about the task you have just completed: studying the PC case with the ${FMT[m]}. Rate each statement from 1 (absolutely wrong) to 7 (absolutely right).`,
+function clq(m){form(`Section B: The task you just completed<span class="ssub">${FMT[m]}</span>`,`The statements below are about the task you have just completed: studying the PC case with the ${FMT[m]}. Rate each statement from 1 (absolutely wrong) to 7 (absolutely right).`,
  CLQ.map(([k,q])=>lk7(k,q,'Absolutely wrong','Absolutely right')).join(''),a=>{D.stages[m].cl=a;next()})}
-function ueqs(m){form(`Your impression of the ${FMT[m]}`,`Each line below is a pair of opposite words that may describe the ${FMT[m]}. The circles are steps between the two words. Tick the circle that best matches your impression. Decide quickly; there are no right or wrong answers.`,
+function ueqs(m){form(`Section C: Your impression<span class="ssub">${FMT[m]}</span>`,`Each line below is a pair of opposite words that may describe the ${FMT[m]}. The circles are steps between the two words. Tick the circle that best matches your impression. Decide quickly; there are no right or wrong answers.`,
  UEQS.map(([k,l,r])=>sd(k,l,r)).join(''),a=>{D.stages[m].ueq=a;next()})}
 function quiz(m,f){const items=BANK[f].map(x=>({...x,o:shuffle(x.o)}));D.stages[m].form=f;
- form('Quiz from memory','Answer from memory. Choose the best answer for each question.',items.map((x,i)=>mc('q'+i,x.q,x.o)).join(''),a=>{
+ form(`Section D: Quiz from memory<span class="ssub">${FMT[m]}</span>`,'Answer from memory. Choose the best answer for each question.',items.map((x,i)=>mc('q'+i,x.q,x.o)).join(''),a=>{
   const it=items.map((x,i)=>({id:x.id,t:x.t,chosen:a['q'+i]||null,correct:a['q'+i]===x.a}));const st=D.stages[m];
-  st.items=it;st.score=it.filter(x=>x.correct).length;st.layout=it.filter(x=>x.correct&&x.t==='l').length;st.depth=it.filter(x=>x.correct&&x.t==='d').length;st.max=it.length;next()})}
-function finalq(){form('One last question','Think about both the 2D pictures and the AR model.',
+  st.items=it;st.score=it.filter(x=>x.correct).length;st.layout=it.filter(x=>x.correct&&x.t==='l').length;st.depth=it.filter(x=>x.correct&&x.t==='d').length;st.max=it.length;next()},()=>$('#f').classList.add('numbered'))}
+function finalq(){form('Section E: Final question','Think about both the 2D pictures and the AR model.',
  mc('preference','Overall, which helped you learn more?',['The AR model','The 2D pictures','No difference'])+`<fieldset data-n="comment"><legend>Anything else you would like to say? (optional; please do not include personal details)</legend><textarea name="comment" rows="3"></textarea></fieldset>`,a=>{D.compare=a;next()})}
 
 /* ===== One analysis-ready row per participant (column names are SPSS-safe) ===== */
@@ -425,7 +428,7 @@ function done(){D.finished=new Date().toISOString();D.totalSeconds=Math.round((n
  const go=async()=>{$('#rt').hidden=true;set('Saving your answers…');const st=await submit(payload);
   if(st==='failed'){set('Your answers could not be sent. Check your internet connection and tap Try again.');$('#rt').hidden=false;$('#dl').hidden=false;return}
   if(st==='saved')LS.del('webar_pending');if(!DEV)LS.set('webar_done','1');
-  set('Your answers have been saved. Thank you for taking part. You can close this page now.')};
+  set((st==='saved'?'Your answers have been saved.':'Your answers have been sent.')+' Thank you for taking part. You can close this page now.'+(DEV?(st==='saved'?' [Developer check: the Google Sheet confirmed it received this record.]':' [Developer check: sent, but the Google Sheet did not confirm. Look in the Responses tab.]'):''))};
  $('#rt').onclick=go;go()}
 /* resend a record that was not confirmed last time (the sheet ignores duplicates) */
 (async()=>{const p=LS.get('webar_pending');if(!p||DEV||!CONFIG.SUBMIT_URL)return;try{if(await submit(JSON.parse(p))==='saved')LS.del('webar_pending')}catch(e){}})();
