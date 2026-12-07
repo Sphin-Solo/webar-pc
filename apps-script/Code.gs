@@ -73,6 +73,11 @@ function setup() {
   add('dev', 'Developer test record (exclude from analysis)', '1 = test, 0 = participant');
   add('started / finished', 'Start and end time (UTC)', 'ISO date-time');
   add('total_sec', 'Total time from consent to the end', 'Seconds');
+  add('name', 'Full name (confidential; remove before sharing data)', 'Text');
+  add('matric', 'Matric number (confidential; remove before sharing data)', 'Text, upper case');
+  add('university', 'University', 'UMK, or the name typed by the participant');
+  add('faculty', 'Faculty', 'UMK faculty from the list, or typed by the participant');
+  add('year_of_study', 'Year of study', '1-4');
   add('device', 'Phone type (self-reported)', 'Android / iPhone / Other');
   add('prior_ar', 'Prior AR use', 'Never / 1 to 3 times / Often');
   add('built_pc', 'Has opened up or built a desktop computer', 'Yes / No');
@@ -84,8 +89,8 @@ function setup() {
     add(f + 'study_sec', 'Time spent studying the ' + n, 'Seconds');
     add(f + 'skipped', 'Stage skipped (developer mode only)', '1 / 0');
     add(f + 'score', 'Comprehension score after the ' + n + ' (7 items)', '0-7');
-    add(f + 'spatial', 'Spatial comprehension subscore (items 1-4, 7)', '0-5');
-    add(f + 'concept', 'Conceptual comprehension subscore (items 5-6)', '0-2');
+    add(f + 'layout', 'Layout subscore: positions readable from one labelled view (items 1-3)', '0-3');
+    add(f + 'depth', 'Depth and viewpoint subscore: depth order, distance to the open side, change of viewpoint (items 4-7)', '0-4');
     ['icl1', 'icl2', 'ecl1', 'ecl2', 'ecl3', 'gcl1', 'gcl2'].forEach(function (k) {
       add(f + k, 'Cognitive load item ' + k.toUpperCase() + ' (Klepsch et al., 2017) for the ' + n, '1 = absolutely wrong ... 7 = absolutely right');
     });

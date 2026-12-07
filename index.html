@@ -117,6 +117,8 @@ fieldset.sd{margin-bottom:26px}fieldset.sd legend::before{content:none}
 .sdc label:has(input:focus-visible){outline:3px solid var(--red);outline-offset:3px}
 .sdc input{position:absolute;opacity:0}
 main ul{margin:.6em 0 .6em 1.2rem;padding:0}main li{margin:.3em 0}
+.tx{width:100%;max-width:23rem;background:transparent;color:var(--ink);border:0;border-bottom:1.5px solid var(--ink);padding:8px 2px;font:400 1.05rem var(--serif);border-radius:0}
+.tx:focus-visible{outline:3px solid var(--red);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Source+Sans+3:wght@400;600&display=swap"></head><body>
 <main id="app"></main>
@@ -140,24 +142,25 @@ let steps=[consent,about],si=0;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 /* ===== Comprehension test: two parallel forms (A/B) on the SAME model =====
- Researcher-developed (content-specific). Items 1-4 and 7 = spatial comprehension; items 5-6 = conceptual comprehension
- (function + layout). Every item is answerable from both formats (the two 2D views and the AR model) plus the component descriptions. */
+ Researcher-developed (content-specific). Each form: 3 LAYOUT items (t:'l', positions readable from a single labelled view)
+ and 4 DEPTH items (t:'d', depth order, distance to the open side, or a change of viewpoint), which is where AR is expected to help.
+ Every item is answerable from both formats (the two 2D views and the AR model); none can be answered from the component descriptions alone. */
 const BANK={A:[
-{id:'A1',t:'s',q:'Which component is directly underneath the CPU cooler, hidden by it?',o:['CPU socket','M.2 SSD','RAM slots','I/O ports'],a:'CPU socket'},
-{id:'A2',t:'s',q:'How is the graphics card attached to the motherboard?',o:['At a right angle, sticking out toward the open side','Lying flat against the motherboard','Standing upright beside the RAM slots','Fixed to the floor of the case'],a:'At a right angle, sticking out toward the open side'},
-{id:'A3',t:'s',q:'Which part of the case is the motherboard mounted on?',o:['The wall opposite the open side','The floor of the case','The front panel','The top panel'],a:'The wall opposite the open side'},
-{id:'A4',t:'s',q:'Which component sticks out furthest from the motherboard toward the open side?',o:['CPU cooler','RAM slots','M.2 SSD','I/O ports'],a:'CPU cooler'},
-{id:'A5',t:'c',q:'Which component has its own fan facing the front of the case, so that it pushes air toward the rear?',o:['CPU cooler','Graphics card','Power supply','Drive cage'],a:'CPU cooler'},
-{id:'A6',t:'c',q:'Where would you plug in a USB drive?',o:['At the top rear of the case','At the bottom rear of the case','At the bottom front of the case','At the top front of the case'],a:'At the top rear of the case'},
-{id:'A7',t:'s',q:'Which component is directly above the power supply?',o:['Graphics card','Drive cage','Front fans','RAM slots'],a:'Graphics card'}],
+{id:'A1',t:'l',q:'Which component is directly above the power supply?',o:['Graphics card','Drive cage','Front fans','RAM slots'],a:'Graphics card'},
+{id:'A2',t:'l',q:'On which side of the CPU cooler are the RAM slots?',o:['Toward the front of the case','Toward the rear of the case','Above the cooler','Below the cooler'],a:'Toward the front of the case'},
+{id:'A3',t:'l',q:'Where would you plug in a USB drive?',o:['At the top rear of the case','At the bottom rear of the case','At the bottom front of the case','At the top front of the case'],a:'At the top rear of the case'},
+{id:'A4',t:'d',q:'Starting from the motherboard and moving toward the open side, in which order do these parts end?',o:['M.2 SSD, then RAM slots, then CPU cooler','RAM slots, then M.2 SSD, then CPU cooler','CPU cooler, then RAM slots, then M.2 SSD','M.2 SSD, then CPU cooler, then RAM slots'],a:'M.2 SSD, then RAM slots, then CPU cooler'},
+{id:'A5',t:'d',q:'If you stood behind the case, facing its rear panel, where would the open side be?',o:['On your right','On your left','Facing you','Facing away from you'],a:'On your right'},
+{id:'A6',t:'d',q:'Which reaches closer to the open side: the power supply or the CPU cooler?',o:['The power supply','The CPU cooler','Both reach the same distance','Neither; both stay close to the back wall'],a:'The power supply'},
+{id:'A7',t:'d',q:'Which reaches closer to the open side: the RAM sticks or the graphics card?',o:['The graphics card','The RAM sticks','Both reach the same distance','Neither; both stay close to the back wall'],a:'The graphics card'}],
 B:[
-{id:'B1',t:'s',q:'Which component lies flat on the motherboard between the CPU cooler and the graphics card?',o:['M.2 SSD','RAM slots','I/O ports','CPU socket'],a:'M.2 SSD'},
-{id:'B2',t:'s',q:'On which side of the CPU cooler are the RAM slots?',o:['Toward the front of the case','Toward the rear of the case','Above the cooler','Below the cooler'],a:'Toward the front of the case'},
-{id:'B3',t:'s',q:'Which component sits at the bottom rear of the case?',o:['Power supply','Drive cage','Front fans','CPU cooler'],a:'Power supply'},
-{id:'B4',t:'s',q:'Which sticks out further from the motherboard: the RAM sticks or the graphics card?',o:['The graphics card','The RAM sticks','They stick out the same amount','Neither; both lie flat'],a:'The graphics card'},
-{id:'B5',t:'c',q:'Which component sits directly in the path of air coming from the lower front fan?',o:['Graphics card','Power supply','CPU cooler','M.2 SSD'],a:'Graphics card'},
-{id:'B6',t:'c',q:'Where are the hard disk drives kept?',o:['In the drive cage at the bottom front','On the motherboard, below the CPU cooler','In a bay at the bottom rear','In a bay at the top front'],a:'In the drive cage at the bottom front'},
-{id:'B7',t:'s',q:'Which component is right next to the I/O ports?',o:['Rear fan','Drive cage','Front fans','Power supply'],a:'Rear fan'}]};
+{id:'B1',t:'l',q:'Which component lies flat on the motherboard between the CPU cooler and the graphics card?',o:['M.2 SSD','RAM slots','I/O ports','CPU socket'],a:'M.2 SSD'},
+{id:'B2',t:'l',q:'Which component sits at the bottom rear of the case?',o:['Power supply','Drive cage','Front fans','CPU cooler'],a:'Power supply'},
+{id:'B3',t:'l',q:'Which component sits directly in the path of air coming from the lower front fan?',o:['Graphics card','Power supply','CPU cooler','M.2 SSD'],a:'Graphics card'},
+{id:'B4',t:'d',q:'Starting from the motherboard and moving toward the open side, in which order do these parts end?',o:['M.2 SSD, then graphics card, then rear fan','Graphics card, then M.2 SSD, then rear fan','Rear fan, then graphics card, then M.2 SSD','M.2 SSD, then rear fan, then graphics card'],a:'M.2 SSD, then graphics card, then rear fan'},
+{id:'B5',t:'d',q:'If the case were turned so that its open side faced away from you, where would the front fans be?',o:['On your left','On your right','Facing you','Facing away from you'],a:'On your left'},
+{id:'B6',t:'d',q:'Which reaches closer to the open side: the RAM sticks or the CPU cooler?',o:['The CPU cooler','The RAM sticks','Both reach the same distance','Neither; both stay close to the back wall'],a:'The CPU cooler'},
+{id:'B7',t:'d',q:'Which reaches closer to the open side: the power supply or the graphics card?',o:['The power supply','The graphics card','Both reach the same distance','Neither; both stay close to the back wall'],a:'The power supply'}]};
 const FMT={'2d':'2D pictures','ar':'AR model'};
 /* User Experience Questionnaire, short version (UEQ-S): Schrepp, Hinderks & Thomaschewski (2017). Adopted unchanged.
    7-point semantic differential, negative term left; coded -3..+3. Items 1-4 pragmatic quality, 5-8 hedonic quality. */
@@ -182,7 +185,7 @@ const PARTS=[['Motherboard','The main circuit board. Every other component conne
 ['Drive cage','Holds larger storage drives such as hard disk drives.'],
 ['Front fans','Pull cool room air into the case.'],
 ['Rear fan','Pushes warm air out of the case.'],
-['I/O ports','The back-panel connectors for external devices such as USB drives, monitors, network cables and audio jacks.']];
+['I/O ports','The connectors for external devices such as USB drives, monitors, network cables and audio jacks.']];
 const partsHTML=()=>'<div class="pts">'+PARTS.map(([n,t])=>`<details><summary>${n}</summary><p>${t}</p></details>`).join('')+'</div>';
 const track=(el,rec)=>{rec.partsOpened=rec.partsOpened||[];el.addEventListener('toggle',e=>{if(e.target.open)rec.partsOpened.push(e.target.querySelector('summary').textContent)},true)};
 /* ===== Model controls =====
@@ -326,11 +329,13 @@ const screen=h=>{if(cleanup){cleanup();cleanup=null}
 const skipBtn=()=>DEV?'<button type="button" class="alt" id="sk">Skip</button>':'';
 const next=()=>{si++;steps[si]()};
 const mc=(k,q,o)=>`<fieldset data-r data-n="${k}"><legend>${q}</legend>${o.map(v=>`<label class="o"><input type="radio" name="${k}" value="${v}"> ${v}</label>`).join('')}</fieldset>`;
+const tx=(k,q,ac)=>`<fieldset data-r data-n="${k}"><legend>${q}</legend><input type="text" class="tx" name="${k}" autocomplete="${ac}" maxlength="120"></fieldset>`;
 const lk7=(k,q,lo,hi)=>`<fieldset data-r data-n="${k}"><legend>${q}</legend><div class="lk lk7">${[1,2,3,4,5,6,7].map(n=>`<label><input type="radio" name="${k}" value="${n}">${n}</label>`).join('')}</div><div class="ends"><span>${lo}</span><span>${hi}</span></div></fieldset>`;
 const sd=(k,l,r)=>`<fieldset data-r data-n="${k}" class="sd"><legend class="vh">${l} or ${r}</legend><div class="sdw"><span>${l}</span><span>${r}</span></div><div class="sdc">${[1,2,3,4,5,6,7].map(n=>`<label><input type="radio" name="${k}" value="${n}" aria-label="${n} of 7, from ${l} to ${r}"></label>`).join('')}</div></fieldset>`;
-function form(title,intro,html,cb){screen(`<h2>${title}</h2><p class="in">${intro}</p><form id="f">${html}<p class="err" id="e"></p><div class="acts"><button>Continue</button>${DEV?'<button type="button" class="alt" id="sk">Skip</button>':''}</div></form>`);
+function form(title,intro,html,cb,after){screen(`<h2>${title}</h2><p class="in">${intro}</p><form id="f">${html}<p class="err" id="e"></p><div class="acts"><button>Continue</button>${DEV?'<button type="button" class="alt" id="sk">Skip</button>':''}</div></form>`);
  if(DEV)$('#sk').onclick=()=>cb({skipped:'yes'});
- $('#f').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);for(const f of e.target.querySelectorAll('fieldset[data-r]'))if(!fd.has(f.dataset.n)){$('#e').textContent='Please answer every question.';f.scrollIntoView({block:'center'});return}cb(Object.fromEntries(fd));}}
+ $('#f').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);for(const f of e.target.querySelectorAll('fieldset[data-r]'))if(!f.disabled&&!String(fd.get(f.dataset.n)||'').trim()){$('#e').textContent='Please answer every question.';f.scrollIntoView({block:'center'});return}cb(Object.fromEntries(fd));};
+ if(after)after()}
 function timed(btn,sec,label){if(DEV){btn.disabled=false;btn.textContent=label;return}let t=sec;btn.disabled=true;const i=setInterval(()=>{t--;btn.textContent=t>0?`${label} (${t}s)`:label;if(t<=0){btn.disabled=false;clearInterval(i)}},1000);btn.textContent=`${label} (${t}s)`}
 
 /* ===== Steps ===== */
@@ -339,7 +344,7 @@ function consent(){
  screen(`<h1>WebAR PC Hardware Learning</h1>
 <p>This study is part of a final year project at Universiti Malaysia Kelantan. It compares how well students understand the inside of a desktop computer when they study it from 2D pictures and from an augmented reality (AR) model.</p>
 <h4>What you will do</h4><p>About 15 minutes. You will study the PC case twice, once as 2D pictures and once as an AR model placed in your room. After each, you will rate the experience and answer a short quiz from memory. You need an Android phone with Chrome and a table or other flat surface.</p>
-<h4>Your privacy</h4><p>Taking part is voluntary and you can stop at any time by closing this page; unfinished answers are not saved. We do not ask for your name, matric number or email. Your answers are stored anonymously in the researcher's Google Sheet and used only for this project. The camera is used only on your phone to show the AR model; no photos or video are recorded or sent. The quiz is not graded.</p>
+<h4>Your privacy</h4><p>Taking part is voluntary and you can stop at any time by closing this page; unfinished answers are not saved. You will be asked for your name, matric number, university, faculty and year of study so the researcher can check who took part. Your answers are kept confidential in the researcher's private Google Sheet, used only for this project, and analysed and reported without names. The camera is used only on your phone to show the AR model; no photos or video are recorded or sent. The quiz is not graded and does not affect any course.</p>
 <p class="in">Researcher: ${CONFIG.RESEARCHER}${CONFIG.CONTACT?`. Contact: ${CONFIG.CONTACT}`:''}.</p>
 <form id="f" style="margin-top:30px"><label class="o cb"><input type="checkbox" id="ok"> I am 18 or older and I agree to take part.</label><p class="err" id="e"></p><div class="acts"><button id="go">Start</button>${skipBtn()}</div></form>`);
  if(DEV)$('#sk').onclick=next;
@@ -348,12 +353,23 @@ function consent(){
    const ok=!!(navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar').catch(()=>false));
    if(!ok){screen(`<h2>This phone or browser cannot show the AR model</h2><p>The study needs Chrome on an Android phone that supports AR.</p><ul><li>If you opened this link inside another app (for example WhatsApp or Telegram), open it in Chrome instead.</li><li>If you are already using Chrome on Android, update <b>Google Play Services for AR</b> in the Play Store and try again.</li><li>iPhones cannot show this AR model in the browser, so they cannot take part.</li></ul><p class="in">Thank you for your interest.</p>`);return}}
   next()}}
-function about(){form('About you','Three quick questions.',
- mc('device','Which phone are you using?',['Android','iPhone','Other'])+mc('prior_ar','How often have you used AR before?',['Never','1 to 3 times','Often'])+mc('built_pc','Have you ever opened up or built a desktop computer?',['Yes','No']),a=>{D.about=a;
+const UMK_FACULTIES=['Faculty of Data Science and Computing (FSDK)','Faculty of Entrepreneurship and Business (FKP)','Faculty of Creative Technology and Heritage (FTKW)','Faculty of Agro-Based Industry (FIAT)','Faculty of Earth Science (FSB)','Faculty of Veterinary Medicine (FPV)','Faculty of Bioengineering and Technology (FBKT)','Faculty of Hospitality, Tourism and Wellness (FHPK)','Language Centre and General Studies (PBI)'];
+function about(){form('About you','These details let the researcher check who took part. Your answers are analysed without your name.',
+ tx('name','Full name','name')+tx('matric','Matric number','off')+
+ mc('university','University',['Universiti Malaysia Kelantan (UMK)','Other university'])+
+ `<div id="umkf" hidden>${mc('faculty_umk','Faculty',UMK_FACULTIES)}</div><div id="othf" hidden>${tx('uni_other','Name of your university','off')}${tx('faculty_other','Faculty','off')}</div>`+
+ mc('year','Year of study',['1','2','3','4'])+
+ mc('device','Which phone are you using?',['Android','iPhone','Other'])+mc('prior_ar','How often have you used AR before?',['Never','1 to 3 times','Often'])+mc('built_pc','Have you ever opened up or built a desktop computer?',['Yes','No']),a=>{
+ const v=k=>String(a[k]||'').trim(),umk=a.university==='Universiti Malaysia Kelantan (UMK)';
+ D.about={name:v('name'),matric:v('matric').toUpperCase(),university:umk?'UMK':v('uni_other'),faculty:umk?v('faculty_umk'):v('faculty_other'),year:a.year,device:a.device,prior_ar:a.prior_ar,built_pc:a.built_pc};
  const FO=DEV&&QS.get('order');
  if(!D.order){D.order=FO==='2d'?['2d','ar']:FO==='ar'?['ar','2d']:Math.random()<.5?['2d','ar']:['ar','2d'];D.forms=Math.random()<.5?['A','B']:['B','A']}
  steps=[consent,about];D.order.forEach((m,i)=>steps.push(()=>stage(m,i),()=>clq(m),()=>ueqs(m),()=>quiz(m,D.forms[i])));steps.push(finalq,done);
- si=1;next()})}
+ si=1;next()},()=>{
+ /* show the UMK faculty list or the other-university boxes; hidden parts are disabled so they are not required */
+ const sync=()=>{const v=(document.querySelector('input[name=university]:checked')||{}).value,umk=v==='Universiti Malaysia Kelantan (UMK)';
+  $('#umkf').hidden=!umk;$('#othf').hidden=!v||umk;$('#umkf').querySelectorAll('fieldset').forEach(f=>f.disabled=!umk);$('#othf').querySelectorAll('fieldset').forEach(f=>f.disabled=!v||umk)};
+ document.querySelectorAll('input[name=university]').forEach(i=>i.addEventListener('change',sync));sync()})}
 function stage(m,i){D.stages[m]=D.stages[m]||{pos:i+1};const t0=Date.now();
  const fin=()=>{D.stages[m].seconds=Math.round((Date.now()-t0)/1000);next()};
  const skip=()=>{D.stages[m].skipped=true;fin()};
@@ -372,7 +388,7 @@ function ueqs(m){form(`Your impression of the ${FMT[m]}`,`Each line below is a p
 function quiz(m,f){const items=BANK[f].map(x=>({...x,o:shuffle(x.o)}));D.stages[m].form=f;
  form('Quiz from memory','Answer from memory. Choose the best answer for each question.',items.map((x,i)=>mc('q'+i,x.q,x.o)).join(''),a=>{
   const it=items.map((x,i)=>({id:x.id,t:x.t,chosen:a['q'+i]||null,correct:a['q'+i]===x.a}));const st=D.stages[m];
-  st.items=it;st.score=it.filter(x=>x.correct).length;st.spatial=it.filter(x=>x.correct&&x.t==='s').length;st.concept=it.filter(x=>x.correct&&x.t==='c').length;st.max=it.length;next()})}
+  st.items=it;st.score=it.filter(x=>x.correct).length;st.layout=it.filter(x=>x.correct&&x.t==='l').length;st.depth=it.filter(x=>x.correct&&x.t==='d').length;st.max=it.length;next()})}
 function finalq(){form('One last question','Think about both the 2D pictures and the AR model.',
  mc('preference','Overall, which helped you learn more?',['The AR model','The 2D pictures','No difference'])+`<fieldset data-n="comment"><legend>Anything else you would like to say? (optional; please do not include personal details)</legend><textarea name="comment" rows="3"></textarea></fieldset>`,a=>{D.compare=a;next()})}
 
@@ -380,11 +396,11 @@ function finalq(){form('One last question','Think about both the 2D pictures and
 function flatten(){
  const r={},num=v=>v===undefined||v===null||v===''?'':Number(v),mean=a=>{a=a.filter(v=>v!=='');return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*1000)/1000:''};
  r.pid=D.pid;r.dev=D.dev?1:0;r.started=D.started;r.finished=D.finished||'';r.total_sec=D.totalSeconds||'';
- const ab=D.about||{};r.device=ab.device||'';r.prior_ar=ab.prior_ar||'';r.built_pc=ab.built_pc||'';
+ const ab=D.about||{};r.name=ab.name||'';r.matric=ab.matric||'';r.university=ab.university||'';r.faculty=ab.faculty||'';r.year_of_study=ab.year||'';r.device=ab.device||'';r.prior_ar=ab.prior_ar||'';r.built_pc=ab.built_pc||'';
  r.order=(D.order||[]).map(x=>x==='2d'?'2D':'AR').join('-');r.form_2d=(D.stages['2d']||{}).form||'';r.form_ar=(D.stages.ar||{}).form||'';
  for(const m of ['2d','ar']){const s=D.stages[m]||{},p=m==='2d'?'twod_':'ar_';
   r[p+'pos']=s.pos||'';r[p+'study_sec']=num(s.seconds);r[p+'skipped']=s.skipped?1:0;
-  r[p+'score']=num(s.score);r[p+'spatial']=num(s.spatial);r[p+'concept']=num(s.concept);
+  r[p+'score']=num(s.score);r[p+'layout']=num(s.layout);r[p+'depth']=num(s.depth);
   const cl=s.cl||{};CLQ.forEach(([k])=>r[p+k]=num(cl[k]));
   r[p+'icl']=mean(['icl1','icl2'].map(k=>r[p+k]));r[p+'ecl']=mean(['ecl1','ecl2','ecl3'].map(k=>r[p+k]));r[p+'gcl']=mean(['gcl1','gcl2'].map(k=>r[p+k]));
   const u=s.ueq||{};UEQS.forEach(([k])=>r[p+k]=u[k]?Number(u[k])-4:'');
