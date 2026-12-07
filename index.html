@@ -400,7 +400,7 @@ function finalq(){form('Section E: Overall Preference','Think about both the 2D 
 /* ===== One analysis-ready row per participant (column names are SPSS-safe) ===== */
 function flatten(){
  const r={},num=v=>v===undefined||v===null||v===''?'':Number(v),mean=a=>{a=a.filter(v=>v!=='');return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*1000)/1000:''};
- r.pid=D.pid;r.dev=D.dev?1:0;r.started=D.started;r.finished=D.finished||'';r.total_sec=D.totalSeconds||'';
+ r.pid=D.pid;r.dev=D.dev?1:0;r.phase=QS.has('pilot')?'pilot':'main';r.started=D.started;r.finished=D.finished||'';r.total_sec=D.totalSeconds||'';
  const ab=D.about||{};r.name=ab.name||'';r.matric=ab.matric||'';r.university=ab.university||'';r.faculty=ab.faculty||'';r.year_of_study=ab.year||'';r.device=ab.device||'';r.prior_ar=ab.prior_ar||'';r.built_pc=ab.built_pc||'';
  r.order=(D.order||[]).map(x=>x==='2d'?'2D':'AR').join('-');r.form_2d=(D.stages['2d']||{}).form||'';r.form_ar=(D.stages.ar||{}).form||'';
  for(const m of ['2d','ar']){const s=D.stages[m]||{},p=m==='2d'?'twod_':'ar_';
