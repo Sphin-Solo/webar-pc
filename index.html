@@ -404,10 +404,12 @@ function quiz(m,f){const items=BANK[f].map(x=>({...x,o:shuffle(x.o)}));D.stages[
 function finalq(){form('Section E: Overall Preference','Think about both the 2D pictures and the AR model.',
  mc('preference','Overall, which helped you learn more?',['The AR model','The 2D pictures','No difference'])+`<fieldset data-n="comment"><legend>Anything else you would like to say? (optional; please do not include personal details)</legend><textarea name="comment" rows="3"></textarea></fieldset>`,a=>{D.compare=a;next()})}
 
+/* Malaysia time (UTC+8), e.g. 2026-12-07 21:56:11 +08:00 */
+const myt=iso=>iso?new Date(Date.parse(iso)+8*3600e3).toISOString().slice(0,19).replace('T',' ')+' +08:00':'';
 /* ===== One analysis-ready row per participant (column names are SPSS-safe) ===== */
 function flatten(){
  const r={},num=v=>v===undefined||v===null||v===''?'':Number(v),mean=a=>{a=a.filter(v=>v!=='');return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*1000)/1000:''};
- r.pid=D.pid;r.dev=D.dev?1:0;r.phase=QS.has('pilot')?'pilot':'main';r.started=D.started;r.finished=D.finished||'';r.total_sec=D.totalSeconds||'';
+ r.pid=D.pid;r.dev=D.dev?1:0;r.phase=QS.has('pilot')?'pilot':'main';r.started=myt(D.started);r.finished=myt(D.finished);r.total_sec=D.totalSeconds||'';
  const ab=D.about||{};r.name=ab.name||'';r.matric=ab.matric||'';r.email=ab.email||'';r.university=ab.university||'';r.faculty=ab.faculty||'';r.year_of_study=ab.year||'';r.device=ab.device||'';r.prior_ar=ab.prior_ar||'';r.built_pc=ab.built_pc||'';
  r.order=(D.order||[]).map(x=>x==='2d'?'2D':'AR').join('-');r.form_2d=(D.stages['2d']||{}).form||'';r.form_ar=(D.stages.ar||{}).form||'';
  for(const m of ['2d','ar']){const s=D.stages[m]||{},p=m==='2d'?'twod_':'ar_';
