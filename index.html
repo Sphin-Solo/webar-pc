@@ -127,7 +127,7 @@ main ul{margin:.6em 0 .6em 1.2rem;padding:0}main li{margin:.3em 0}
 <script>
 /* ===== CONFIG ===== */
 const CONFIG={
- SUBMIT_URL:'',        /* Google Apps Script web app URL that saves responses to Google Sheets (see apps-script/Code.gs) */
+ SUBMIT_URL:'https://script.google.com/macros/s/AKfycbxIpc0HAC11l31_pocfr9X8fUS6dKH4f0t1bh1riTjTW_IzUH-0JTgiBBubUynrIwPK9g/exec',        /* Google Apps Script web app URL that saves responses to Google Sheets (see apps-script/Code.gs) */
  MIN_SECONDS:10,       /* minimum study time per stage, in seconds */
  REQUIRE_AR:true,      /* only phones that can show WebAR (Chrome on Android) can take part */
  RESEARCHER:'Amirul Sufian bin Mohd Sabrai, Faculty of Data Science and Computing, Universiti Malaysia Kelantan',
@@ -149,18 +149,18 @@ const BANK={A:[
 {id:'A1',t:'l',q:'Which component is directly above the power supply?',o:['Graphics card','Drive cage','Front fans','RAM slots'],a:'Graphics card'},
 {id:'A2',t:'l',q:'On which side of the CPU cooler are the RAM slots?',o:['Toward the front of the case','Toward the rear of the case','Above the cooler','Below the cooler'],a:'Toward the front of the case'},
 {id:'A3',t:'l',q:'Where would you plug in a USB drive?',o:['At the top rear of the case','At the bottom rear of the case','At the bottom front of the case','At the top front of the case'],a:'At the top rear of the case'},
-{id:'A4',t:'d',q:'Starting from the motherboard and moving toward the open side, in which order do these parts end?',o:['M.2 SSD, then RAM slots, then CPU cooler','RAM slots, then M.2 SSD, then CPU cooler','CPU cooler, then RAM slots, then M.2 SSD','M.2 SSD, then CPU cooler, then RAM slots'],a:'M.2 SSD, then RAM slots, then CPU cooler'},
-{id:'A5',t:'d',q:'If you stood behind the case, facing its rear panel, where would the open side be?',o:['On your right','On your left','Facing you','Facing away from you'],a:'On your right'},
-{id:'A6',t:'d',q:'Which reaches closer to the open side: the power supply or the CPU cooler?',o:['The power supply','The CPU cooler','Both reach the same distance','Neither; both stay close to the back wall'],a:'The power supply'},
-{id:'A7',t:'d',q:'Which reaches closer to the open side: the RAM sticks or the graphics card?',o:['The graphics card','The RAM sticks','Both reach the same distance','Neither; both stay close to the back wall'],a:'The graphics card'}],
+{id:'A4',t:'d',q:'Looking in through the open side, which list orders these parts from the one that sits flattest against the motherboard to the one that sticks out the most?',o:['M.2 SSD, RAM slots, CPU cooler','RAM slots, M.2 SSD, CPU cooler','CPU cooler, RAM slots, M.2 SSD','M.2 SSD, CPU cooler, RAM slots'],a:'M.2 SSD, RAM slots, CPU cooler'},
+{id:'A5',t:'d',q:'A technician stands behind the PC, facing the rear panel to plug in cables. On which side of the technician is the open side of the case?',o:['On their right','On their left','Facing them','Facing away from them'],a:'On their right'},
+{id:'A6',t:'d',q:'If a side panel were fitted over the open side, which part would sit closer to it: the power supply or the CPU cooler?',o:['The power supply','The CPU cooler','Both are the same distance from it','Neither; both sit against the back wall'],a:'The power supply'},
+{id:'A7',t:'d',q:'If a side panel were fitted over the open side, which part would sit closer to it: the RAM sticks or the graphics card?',o:['The graphics card','The RAM sticks','Both are the same distance from it','Neither; both sit against the back wall'],a:'The graphics card'}],
 B:[
 {id:'B1',t:'l',q:'Which component lies flat on the motherboard between the CPU cooler and the graphics card?',o:['M.2 SSD','RAM slots','I/O ports','CPU socket'],a:'M.2 SSD'},
 {id:'B2',t:'l',q:'Which component sits at the bottom rear of the case?',o:['Power supply','Drive cage','Front fans','CPU cooler'],a:'Power supply'},
 {id:'B3',t:'l',q:'Which component sits directly in the path of air coming from the lower front fan?',o:['Graphics card','Power supply','CPU cooler','M.2 SSD'],a:'Graphics card'},
-{id:'B4',t:'d',q:'Starting from the motherboard and moving toward the open side, in which order do these parts end?',o:['M.2 SSD, then graphics card, then rear fan','Graphics card, then M.2 SSD, then rear fan','Rear fan, then graphics card, then M.2 SSD','M.2 SSD, then rear fan, then graphics card'],a:'M.2 SSD, then graphics card, then rear fan'},
-{id:'B5',t:'d',q:'If the case were turned so that its open side faced away from you, where would the front fans be?',o:['On your left','On your right','Facing you','Facing away from you'],a:'On your left'},
-{id:'B6',t:'d',q:'Which reaches closer to the open side: the RAM sticks or the CPU cooler?',o:['The CPU cooler','The RAM sticks','Both reach the same distance','Neither; both stay close to the back wall'],a:'The CPU cooler'},
-{id:'B7',t:'d',q:'Which reaches closer to the open side: the power supply or the graphics card?',o:['The power supply','The graphics card','Both reach the same distance','Neither; both stay close to the back wall'],a:'The power supply'}]};
+{id:'B4',t:'d',q:'Looking in through the open side, which list orders these parts from the one that sits flattest against the motherboard to the one that sticks out the most?',o:['M.2 SSD, graphics card, rear fan','Graphics card, M.2 SSD, rear fan','Rear fan, graphics card, M.2 SSD','M.2 SSD, rear fan, graphics card'],a:'M.2 SSD, graphics card, rear fan'},
+{id:'B5',t:'d',q:'You turn the PC around on the desk so that its open side faces away from you. Where are the front fans now?',o:['On your left','On your right','Facing you','Facing away from you'],a:'On your left'},
+{id:'B6',t:'d',q:'If a side panel were fitted over the open side, which part would sit closer to it: the CPU cooler or the RAM sticks?',o:['The CPU cooler','The RAM sticks','Both are the same distance from it','Neither; both sit against the back wall'],a:'The CPU cooler'},
+{id:'B7',t:'d',q:'If a side panel were fitted over the open side, which part would sit closer to it: the power supply or the graphics card?',o:['The power supply','The graphics card','Both are the same distance from it','Neither; both sit against the back wall'],a:'The power supply'}]};
 const FMT={'2d':'2D pictures','ar':'AR model'};
 /* User Experience Questionnaire, short version (UEQ-S): Schrepp, Hinderks & Thomaschewski (2017). Adopted unchanged.
    7-point semantic differential, negative term left; coded -3..+3. Items 1-4 pragmatic quality, 5-8 hedonic quality. */
