@@ -120,4 +120,5 @@ function setup() {
   cb.getRange(1, 1, 1, 3).setFontWeight('bold');
   cb.setFrozenRows(1);
   cb.autoResizeColumns(1, 3);
+  Logger.log('Codebook written to the spreadsheet "' + ss.getName() + '": ' + ss.getUrl() + ' (tabs: ' + ss.getSheets().map(function (x) { return x.getName(); }).join(', ') + ')');
 }

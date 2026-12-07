@@ -99,7 +99,7 @@ details p{font-size:.97rem}
 .devtag{font:600 .8rem var(--serif);letter-spacing:0}
 #hint{font:400 .98rem/1.4 var(--serif)}
 .devbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 18px}.devbar .devtag{margin:0}
-.devbar button{padding:8px 14px;box-shadow:none;font-size:.85rem}
+.devbar button,.devbar button.alt{padding:8px 14px;box-shadow:none;font-size:.85rem;margin:0}
 
 /* ---- Alignment: everything on one left edge ---- */
 fieldset,fieldset:nth-of-type(even),fieldset:nth-of-type(3n){margin-left:0}
@@ -331,17 +331,19 @@ const bar=()=>`<div class="prog"><span>${String(si).padStart(2,'0')} / ${String(
 let cleanup=null;
 const back=()=>{if(si>0){si--;steps[si]()}};
 const screen=h=>{if(cleanup){cleanup();cleanup=null}
- app.innerHTML=bar()+(DEV?`<div class="devbar"><span class="devtag">Developer mode: Skip shown, waits removed, nothing submitted${DEVSEND?' (except with &send)':''}. Saving link ends in: ${CONFIG.SUBMIT_URL?(CONFIG.SUBMIT_URL.split('/s/')[1]||CONFIG.SUBMIT_URL).slice(-10,-5):'none'}</span>${si>0?'<button type="button" class="alt" id="bk">Back</button>':''}</div>`:'')+h;
+ app.innerHTML=bar()+(DEV?`<div class="devbar"><span class="devtag">Developer mode: Skip shown, waits removed, nothing submitted${DEVSEND?' (except with &send)':''}. Saving link ends in: ${CONFIG.SUBMIT_URL?(CONFIG.SUBMIT_URL.split('/s/')[1]||CONFIG.SUBMIT_URL).slice(-10,-5):'none'}</span>${si>0?'<button type="button" class="alt" id="bk">Back</button>':''}<button type="button" class="alt" id="sk" hidden>Skip</button></div>`:'')+h;
  if(DEV&&si>0)$('#bk').onclick=back;scrollTo(0,0)};
-const skipBtn=()=>DEV?'<button type="button" class="alt" id="sk">Skip</button>':'';
+const skipBtn=()=>'';
+/* developer mode: the Skip button sits in the developer bar next to Back and appears only where a screen can be skipped */
+const devSkip=fn=>{const b=$('#sk');if(b){b.hidden=false;b.onclick=fn}};
 const next=()=>{si++;steps[si]()};
 const mc=(k,q,o)=>`<fieldset data-r data-n="${k}"><legend>${q}</legend>${o.map(v=>`<label class="o"><input type="radio" name="${k}" value="${v}"> ${v}</label>`).join('')}</fieldset>`;
 const tx=(k,q,ac,ty)=>`<fieldset data-r data-n="${k}"><legend>${q}</legend><input type="${ty||'text'}" class="tx" name="${k}" autocomplete="${ac}" maxlength="120"${ty==='email'?' inputmode="email" autocapitalize="off" spellcheck="false"':''}></fieldset>`;
 const lk7=(k,q,lo,hi)=>`<fieldset data-r data-n="${k}"><legend>${q}</legend><div class="lk lk7">${[1,2,3,4,5,6,7].map(n=>`<label><input type="radio" name="${k}" value="${n}">${n}</label>`).join('')}</div><div class="ends"><span>${lo}</span><span>${hi}</span></div></fieldset>`;
 const sd=(k,l,r)=>`<fieldset data-r data-n="${k}" class="sd"><legend class="vh">${l} or ${r}</legend><div class="sdw"><span>${l}</span><span>${r}</span></div><div class="sdc">${[1,2,3,4,5,6,7].map(n=>`<label><input type="radio" name="${k}" value="${n}" aria-label="${n} of 7, from ${l} to ${r}"></label>`).join('')}</div></fieldset>`;
 const SAVED={};
-function form(title,intro,html,cb,after){screen(`<h2>${title}</h2><p class="in">${intro}</p><form id="f" novalidate>${html}<p class="err" id="e"></p><div class="acts"><button>Continue</button>${DEV?'<button type="button" class="alt" id="sk">Skip</button>':''}</div></form>`);
- if(DEV)$('#sk').onclick=()=>cb({skipped:'yes'});
+function form(title,intro,html,cb,after){screen(`<h2>${title}</h2><p class="in">${intro}</p><form id="f" novalidate>${html}<p class="err" id="e"></p><div class="acts"><button>Continue</button></div></form>`);
+ if(DEV)devSkip(()=>cb({skipped:'yes'}));
  const sv=SAVED[title];if(sv)for(const [k,v] of Object.entries(sv))document.querySelectorAll('#f [name="'+CSS.escape(k)+'"]').forEach(el=>{if(el.type==='radio'||el.type==='checkbox')el.checked=el.value===v;else el.value=v});
  $('#f').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);for(const f of e.target.querySelectorAll('fieldset[data-r]')){if(f.disabled)continue;const val=String(fd.get(f.dataset.n)||'').trim();if(!val){$('#e').textContent='Please answer every question.';f.scrollIntoView({block:'center'});return}
   const em=f.querySelector('input[type=email]');if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)){$('#e').textContent='Please enter a valid email address.';f.scrollIntoView({block:'center'});return}}const a=Object.fromEntries(fd);SAVED[title]=a;cb(a);};
@@ -357,7 +359,7 @@ function consent(){
 <h4>Your privacy</h4><p>Taking part is voluntary and you can stop at any time by closing this page; unfinished answers are not saved. You will be asked for your name, matric number, email address, university, faculty and year of study so the researcher can check who took part. Your answers are kept confidential in the researcher's private Google Sheet, used only for this project, and analysed and reported without names. The camera is used only on your phone to show the AR model; no photos or video are recorded or sent. The quiz is not graded and does not affect any course.</p>
 <p class="in">Researcher: ${CONFIG.RESEARCHER}${CONFIG.CONTACT?`. Contact: ${CONFIG.CONTACT}`:''}.</p>
 <form id="f" style="margin-top:30px"><label class="o cb"><input type="checkbox" id="ok"> I am 18 or older and I agree to take part.</label><p class="err" id="e"></p><div class="acts"><button id="go">Start</button>${skipBtn()}</div></form>`);
- if(DEV)$('#sk').onclick=next;
+ if(DEV)devSkip(next);
  $('#f').onsubmit=async e=>{e.preventDefault();if(!$('#ok').checked){$('#e').textContent='Please tick the box to continue.';return}
   if(CONFIG.REQUIRE_AR&&!DEV){$('#go').disabled=true;$('#e').textContent='Checking your phone…';
    const ok=!!(navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar').catch(()=>false));
@@ -388,9 +390,9 @@ function stage(m,i){D.stages[m]=D.stages[m]||{pos:i+1};const t0=Date.now(),bk=i=
 <figure class="plate"><img class="v" alt="Angled view of the inside of a PC case from the front, with labelled components" src="${snapshot('angle')}"><figcaption>Figure 2. Angled view from the front.</figcaption></figure>
 <div class="acts"><button id="go"></button>${bk}${skipBtn()}</div>
 <h3 class="notes">Component descriptions<em>Tap a part to read about it</em></h3>${partsHTML()}`);
-  track($('.pts'),D.stages[m]);const b=$('#go');timed(b,CONFIG.MIN_SECONDS,'Continue');b.onclick=fin;if(DEV)$('#sk').onclick=skip;if(bk)$('#bka').onclick=back}
+  track($('.pts'),D.stages[m]);const b=$('#go');timed(b,CONFIG.MIN_SECONDS,'Continue');b.onclick=fin;if(DEV)devSkip(skip);if(bk)$('#bka').onclick=back}
  else{screen(`<h2>Learning Task: AR Model</h2><p class="in">Point your camera at a flat surface such as a table. When the yellow ring appears, tap to place the case. Drag sideways to turn it, drag up or down to tilt it, pinch to resize, and tap Parts to read about each component. ${CONFIG.QUIZ_FIRST?'Afterwards you will answer a short quiz from memory and then rate the experience.':'Afterwards you will rate the experience and answer a short quiz from memory.'}</p><div class="acts"><button id="go">Start AR</button>${bk}${skipBtn()}</div>`);
-  $('#go').onclick=()=>startAR(D.stages[m],fin);if(DEV)$('#sk').onclick=skip;if(bk)$('#bka').onclick=back}}
+  $('#go').onclick=()=>startAR(D.stages[m],fin);if(DEV)devSkip(skip);if(bk)$('#bka').onclick=back}}
 function clq(m){form(`Section ${SEC.cl}: Cognitive Load<span class="ssub">${FMT[m]}</span>`,`The statements below are about the learning task: studying the PC case with the ${FMT[m]}${CONFIG.QUIZ_FIRST?', not the quiz you just answered':''}. Rate each statement from 1 (completely wrong) to 7 (absolutely right).`,
  CLQ.map(([k,q])=>lk7(k,q,'Completely wrong','Absolutely right')).join(''),a=>{D.stages[m].cl=a;next()})}
 function ueqs(m){form(`Section ${SEC.ueq}: User Experience<span class="ssub">${FMT[m]}</span>`,`Each line below is a pair of opposite words that may describe the ${FMT[m]}. The circles are steps between the two words. Tick the circle that best matches your impression. Decide quickly; there are no right or wrong answers.`,
