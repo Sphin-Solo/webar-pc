@@ -76,6 +76,7 @@ function setup() {
   add('total_sec', 'Total time from consent to the end', 'Seconds');
   add('name', 'Full name (confidential; remove before sharing data)', 'Text');
   add('matric', 'Matric number (confidential; remove before sharing data)', 'Text, upper case');
+  add('email', 'Email address (confidential; remove before sharing data)', 'Text, lower case');
   add('university', 'University', 'UMK, or the name typed by the participant');
   add('faculty', 'Faculty', 'UMK faculty from the list, or typed by the participant');
   add('year_of_study', 'Year of study', '1-4');
