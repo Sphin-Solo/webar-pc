@@ -341,7 +341,7 @@ const bar=()=>`<div class="prog"><span>${String(si).padStart(2,'0')} / ${String(
 let cleanup=null;
 const back=()=>{if(si>0){si--;steps[si]()}};
 const screen=h=>{if(cleanup){cleanup();cleanup=null}
- app.innerHTML=bar()+(DEV?`<div class="devbar"><span class="devtag">Developer mode: Skip shown, waits removed, nothing submitted${DEVSEND?' (except with &send)':''}. Saving link ends in: ${CONFIG.SUBMIT_URL?(CONFIG.SUBMIT_URL.split('/s/')[1]||CONFIG.SUBMIT_URL).slice(-10,-5):'none'}</span>${si>0?'<button type="button" class="alt" id="bk">Back</button>':''}<button type="button" class="alt" id="sk" hidden>Skip</button></div>`:'')+h;
+ app.innerHTML=(DEV?`<div class="devbar"><span class="devtag">Developer mode: Skip shown, waits removed, nothing submitted${DEVSEND?' (except with &send)':''}. Saving link ends in: ${CONFIG.SUBMIT_URL?(CONFIG.SUBMIT_URL.split('/s/')[1]||CONFIG.SUBMIT_URL).slice(-10,-5):'none'}</span>${si>0?'<button type="button" class="alt" id="bk">Back</button>':''}<button type="button" class="alt" id="sk" hidden>Skip</button></div>`:'')+h;
  if(DEV&&si>0)$('#bk').onclick=back;scrollTo(0,0)};
 const skipBtn=()=>'';
 /* developer mode: the Skip button sits in the developer bar next to Back and appears only where a screen can be skipped */
