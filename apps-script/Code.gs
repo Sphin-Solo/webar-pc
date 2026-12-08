@@ -91,8 +91,8 @@ function setup() {
     add(f + 'study_sec', 'Time spent studying the ' + n, 'Seconds');
     add(f + 'skipped', 'Stage skipped (developer mode only)', '1 / 0');
     add(f + 'score', 'Comprehension score after the ' + n + ' (7 items)', '0-7');
-    add(f + 'layout', 'Layout subscore: positions readable from one labelled view (items 1-3)', '0-3');
-    add(f + 'depth', 'Depth and viewpoint subscore: depth order, distance to the open side, change of viewpoint (items 4-7)', '0-4');
+    add(f + 'layout', 'Layout subscore: positions readable from one labelled view (items 1-2; control)', '0-2');
+    add(f + 'threed', '3D understanding subscore: viewpoint and spatial reasoning items (items 3-7)', '0-5');
     ['icl1', 'icl2', 'ecl1', 'ecl2', 'ecl3', 'gcl1', 'gcl2'].forEach(function (k) {
       add(f + k, 'Cognitive load item ' + k.toUpperCase() + ' (Klepsch & Seufert, 2020) for the ' + n, '1 = completely wrong ... 7 = absolutely right');
     });

@@ -122,6 +122,8 @@ main ul{margin:.6em 0 .6em 1.2rem;padding:0}main li{margin:.3em 0}
 form:not(.numbered) legend::before,form:not(.numbered) label.o::before{content:none}
 form:not(.numbered) label.o{gap:0}
 .ssub{display:block;font:400 1rem var(--serif);color:var(--soft);margin-top:4px}
+.in{color:var(--ink);font-size:1.07rem;line-height:1.55;background:var(--paper2);border-left:3px solid var(--red);padding:10px 14px;margin:.8em 0 1.6em;max-width:34em}
+.in b{font-weight:600}.how{font-size:.95rem;color:var(--soft);margin:-.8em 0 1.4em;max-width:34em}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Source+Sans+3:wght@400;600&display=swap"></head><body>
 <main id="app"></main>
@@ -131,7 +133,7 @@ form:not(.numbered) label.o{gap:0}
 /* ===== CONFIG ===== */
 const CONFIG={
  SUBMIT_URL:'https://script.google.com/macros/s/AKfycbwTLnf1LFX5tWA9X-BAdSNankzj1y1_SjOcSrr3KHJm9mI98J8U_2cBKD-3omrKnLay/exec',        /* Google Apps Script web app URL that saves responses to Google Sheets (see apps-script/Code.gs) */
- MIN_SECONDS:10,       /* minimum study time per stage, in seconds */
+ MIN_SECONDS:60,       /* minimum study time per learning task, in seconds (developer mode skips it) */
  QUIZ_FIRST:true,      /* true: learning task, then comprehension test, then ratings. false: ratings before the test (the order used by Klepsch & Seufert, 2020) */
  REQUIRE_AR:true,      /* only phones that can show WebAR (Chrome on Android) can take part */
  RESEARCHER:'Amirul Sufian bin Mohd Sabrai, Faculty of Data Science and Computing, Universiti Malaysia Kelantan',
@@ -146,25 +148,25 @@ let steps=[consent,about],si=0;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 /* ===== Comprehension test: two parallel forms (A/B) on the SAME model =====
- Researcher-developed (content-specific). Each form: 3 LAYOUT items (t:'l', positions readable from a single labelled view)
- and 4 DEPTH items (t:'d', depth order, distance to the open side, or a change of viewpoint), which is where AR is expected to help.
- Every item is answerable from both formats (the two 2D views and the AR model); none can be answered from the component descriptions alone. */
+ Researcher-developed (content-specific). Each form: 2 LAYOUT items (t:'l', positions readable from one labelled view; control)
+ and 5 3D items (t:'3': 2 viewpoint items, imagining the case from another side, and 3 reasoning items about clearance, access and paths).
+ Every item is answerable from both formats; none can be answered from the component descriptions alone. */
 const BANK={A:[
-{id:'A1',t:'l',q:'Which component is directly above the power supply?',o:['Graphics card','Drive cage','Front fans','RAM slots'],a:'Graphics card'},
-{id:'A2',t:'l',q:'On which side of the CPU cooler are the RAM slots?',o:['Toward the front of the case','Toward the rear of the case','Above the cooler','Below the cooler'],a:'Toward the front of the case'},
-{id:'A3',t:'l',q:'Where would you plug in a USB drive?',o:['At the top rear of the case','At the bottom rear of the case','At the bottom front of the case','At the top front of the case'],a:'At the top rear of the case'},
-{id:'A4',t:'d',q:'Looking in through the open side, which list orders these parts from the one that sits flattest against the motherboard to the one that sticks out the most?',o:['M.2 SSD, RAM slots, CPU cooler','RAM slots, M.2 SSD, CPU cooler','CPU cooler, RAM slots, M.2 SSD','M.2 SSD, CPU cooler, RAM slots'],a:'M.2 SSD, RAM slots, CPU cooler'},
-{id:'A5',t:'d',q:'A technician stands behind the PC, facing the rear panel to plug in cables. On which side of the technician is the open side of the case?',o:['On their right','On their left','Facing them','Facing away from them'],a:'On their right'},
-{id:'A6',t:'d',q:'If a side panel were fitted over the open side, which part would sit closer to it: the power supply or the CPU cooler?',o:['The power supply','The CPU cooler','Both are the same distance from it','Neither; both sit against the back wall'],a:'The power supply'},
-{id:'A7',t:'d',q:'If a side panel were fitted over the open side, which part would sit closer to it: the RAM sticks or the graphics card?',o:['The graphics card','The RAM sticks','Both are the same distance from it','Neither; both sit against the back wall'],a:'The graphics card'}],
+{id:'A1',t:'l',q:'Which component is in the top rear corner of the case?',o:['Rear fan','Front fans','RAM slots','Drive cage'],a:'Rear fan'},
+{id:'A2',t:'l',q:'Which component sits between the CPU cooler and the graphics card?',o:['M.2 SSD','RAM slots','I/O ports','Shroud'],a:'M.2 SSD'},
+{id:'A3',t:'3',q:'You stand behind the PC, facing its rear panel. Which is on your left: the I/O ports or the rear fan?',o:['The I/O ports','The rear fan','They are directly above each other','They are in the same place'],a:'The I/O ports'},
+{id:'A4',t:'3',q:'You lay the case down on its back wall, with the open side facing the ceiling. Which part sticks up the highest?',o:['CPU cooler','RAM sticks','M.2 SSD','Graphics card'],a:'CPU cooler'},
+{id:'A5',t:'3',q:'A longer graphics card is installed, reaching further toward the front. Which part would it hit first?',o:['The lower front fan','The drive cage','The power supply','The RAM sticks'],a:'The lower front fan'},
+{id:'A6',t:'3',q:'To take out the power supply, which part must you open or remove first?',o:['The shroud','The graphics card','The rear fan','The drive cage'],a:'The shroud'},
+{id:'A7',t:'3',q:'You are behind the PC and want to plug in a monitor, which connects to the graphics card. Where on the rear panel is that connector?',o:['Below the I/O ports, above the power supply','Above the I/O ports','Beside the rear fan','Below the power supply'],a:'Below the I/O ports, above the power supply'}],
 B:[
-{id:'B1',t:'l',q:'Which component lies flat on the motherboard between the CPU cooler and the graphics card?',o:['M.2 SSD','RAM slots','I/O ports','CPU socket'],a:'M.2 SSD'},
-{id:'B2',t:'l',q:'Which component sits at the bottom rear of the case?',o:['Power supply','Drive cage','Front fans','CPU cooler'],a:'Power supply'},
-{id:'B3',t:'l',q:'Which component sits directly in the path of air coming from the lower front fan?',o:['Graphics card','Power supply','CPU cooler','M.2 SSD'],a:'Graphics card'},
-{id:'B4',t:'d',q:'Looking in through the open side, which list orders these parts from the one that sits flattest against the motherboard to the one that sticks out the most?',o:['M.2 SSD, graphics card, rear fan','Graphics card, M.2 SSD, rear fan','Rear fan, graphics card, M.2 SSD','M.2 SSD, rear fan, graphics card'],a:'M.2 SSD, graphics card, rear fan'},
-{id:'B5',t:'d',q:'You turn the PC around on the desk so that its open side faces away from you. Where are the front fans now?',o:['On your left','On your right','Facing you','Facing away from you'],a:'On your left'},
-{id:'B6',t:'d',q:'If a side panel were fitted over the open side, which part would sit closer to it: the CPU cooler or the RAM sticks?',o:['The CPU cooler','The RAM sticks','Both are the same distance from it','Neither; both sit against the back wall'],a:'The CPU cooler'},
-{id:'B7',t:'d',q:'If a side panel were fitted over the open side, which part would sit closer to it: the power supply or the graphics card?',o:['The power supply','The graphics card','Both are the same distance from it','Neither; both sit against the back wall'],a:'The power supply'}]};
+{id:'B1',t:'l',q:'Which component is on the front side of the CPU cooler?',o:['RAM slots','I/O ports','Rear fan','M.2 SSD'],a:'RAM slots'},
+{id:'B2',t:'l',q:'Which component is at the bottom of the case, directly under the graphics card?',o:['Shroud','CPU cooler','Front fans','RAM slots'],a:'Shroud'},
+{id:'B3',t:'3',q:'You stand in front of the PC, facing the front fans. On which side is the motherboard?',o:['On your right','On your left','Directly in front of you','Below you'],a:'On your right'},
+{id:'B4',t:'3',q:'You lay the case down on its back wall, with the open side facing the ceiling. Which part sticks up the highest?',o:['Graphics card','RAM sticks','M.2 SSD','I/O ports'],a:'Graphics card'},
+{id:'B5',t:'3',q:'Which part hangs over the RAM sticks, so that taller RAM might not fit?',o:["The CPU cooler's fan",'The graphics card','The I/O ports','The rear fan'],a:"The CPU cooler's fan"},
+{id:'B6',t:'3',q:'Air from the upper front fan flows toward the rear fan. Which part does it pass through on the way?',o:['The CPU cooler','The graphics card','The power supply','The drive cage'],a:'The CPU cooler'},
+{id:'B7',t:'3',q:'To take out a hard drive, which part must you open or remove first?',o:['The shroud','The graphics card','The front fans','The CPU cooler'],a:'The shroud'}]};
 const FMT={'2d':'2D pictures','ar':'AR model'};
 /* User Experience Questionnaire, short version (UEQ-S), adopted unchanged from Schrepp, Kollmorgen & Thomaschewski (2023),
    Journal of User Experience 18(2), 86-104 (originally Schrepp, Hinderks & Thomaschewski, 2017).
@@ -190,6 +192,7 @@ const PARTS=[['Motherboard','The main circuit board. Every other component conne
 ['Graphics card','Processes images and video and sends them to the monitor. It has its own fans to cool its chip.'],
 ['Power supply','Converts mains electricity into the low voltages the components need, and sends it to them through cables.'],
 ['Drive cage','Holds larger storage drives such as hard disk drives.'],
+['Shroud','A metal cover across the bottom of the case that hides cables and keeps the inside tidy.'],
 ['Front fans','Pull cool room air into the case.'],
 ['Rear fan','Pushes warm air out of the case.'],
 ['I/O ports','The connectors for external devices such as USB drives, monitors, network cables and audio jacks.']];
@@ -262,7 +265,6 @@ function board(){
  add(new THREE.BoxGeometry(.004,H,Dp),mat(0xffffff,{map:meshTex,transparent:true,roughness:.6,metalness:.3,side:THREE.DoubleSide}),W/2-.002,H/2,0);
  const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(W,H,Dp)),new THREE.LineBasicMaterial({color:0x6d757c}));e.position.set(0,H/2,0);G.add(e);
  [[-.13,-.06],[-.13,.06],[.13,-.06],[.13,.06]].forEach(([x,z])=>add(new THREE.CylinderGeometry(.009,.011,.008,20),mat(0x15191c,{roughness:.9}),x,-.004,z));
- for(let i=0;i<3;i++)box(.002,.03,.014,0x8a9096,-W/2+.005,.07+i*.022,-.04,steel);                     /* rear slot covers */
  [[.05,.19],[.05,.135],[-.13,.302]].forEach(([x,y])=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.009,.003,8,20),mat(0x111417,{roughness:.9}));r.position.set(x,y,-Dp/2+.005);G.add(r)}); /* cable grommets */
 
  /* ---- motherboard ---- */
@@ -278,18 +280,19 @@ function board(){
  for(let i=0;i<14;i++)box(.034,.0018,.078,0xd3d7db,-.05,.218+i*.0048,zb+.049,{metalness:.9,roughness:.25});
  box(.036,.004,.08,0x1d2125,-.05,.2835,zb+.049,{roughness:.4});                                       /* top cap */
  for(let i=0;i<3;i++)add(new THREE.CylinderGeometry(.0025,.0025,.075,12),mat(0xb87333,{metalness:.9,roughness:.25}),-.06+i*.01,.25,zb+.03);
- fan('x',-.05+.017+.007,.25,zb+.049,.066);
+ /* offset fan: mounted on the front of the fin stack and raised, so it hangs over the RAM sticks (a common RAM-clearance issue) */
+ fan('x',-.006,.25,.001,.066);box(.021,.003,.005,0x1d2125,-.0225,.2835,.001);box(.021,.003,.005,0x1d2125,-.0225,.2165,.001);
  /* ---- RAM ---- */
  [-.012,-.002].forEach(x=>{box(.0045,.088,.03,0x1b1f23,x,.245,zb+.015,{metalness:.4,roughness:.4});box(.0048,.088,.004,0xc4452b,x,.245,zb+.03,{roughness:.4});box(.0046,.084,.002,0xd9b45a,x,.245,zb+.001,{metalness:.9})});
  /* ---- M.2 SSD ---- */
  box(.06,.018,.003,0x1b1f23,-.05,.19,zb+.0015);box(.036,.012,.0006,0xd9d9d9,-.05,.19,zb+.0033);box(.012,.012,.001,0x2b2f33,-.07,.19,zb+.0035,{metalness:.5});
  /* ---- graphics card: rounded shroud, backplate, power connector; fans face down ---- */
  box(.09,.006,.008,0x15191c,-.06,.152,zb+.004);
- rbox(.17,.022,.058,.005,0x2a2e33,-.04,.139,zb+.029,{roughness:.35,metalness:.3});
- box(.168,.002,.058,0x9aa0a6,-.04,.151,zb+.029,{metalness:.8,roughness:.3});
+ rbox(.186,.022,.058,.005,0x2a2e33,-.048,.139,zb+.029,{roughness:.35,metalness:.3});
+ box(.184,.002,.058,0x9aa0a6,-.048,.151,zb+.029,{metalness:.8,roughness:.3});
  box(.15,.0025,.0008,0xc4452b,-.035,.139,zb+.0585);                                                     /* accent stripe on the outer face */
- for(let i=0;i<34;i++)box(.0011,.0068,.054,0x9aa1a8,-.123+i*.005,.1245,zb+.029,{metalness:.85,roughness:.3});            /* heatsink fins between shroud and fans */
- box(.004,.034,.022,0xa0a6ac,-.128,.135,zb+.012,{metalness:.8});
+ for(let i=0;i<37;i++)box(.0011,.0068,.054,0x9aa1a8,-.137+i*.005,.1245,zb+.029,{metalness:.85,roughness:.3});            /* heatsink fins between shroud and fans */
+ box(.004,.036,.026,0xa0a6ac,-.143,.135,zb+.014,{metalness:.8});[.124,.135,.146].forEach(y=>box(.003,.006,.012,0x111417,-.1455,y,zb+.014)); /* rear bracket with monitor connectors */
  box(.016,.006,.008,0x111417,.025,.1545,zb+.045);
  fan('y',-.085,.117,zb+.03,.046,.008);fan('y',-.005,.117,zb+.03,.046,.008);
  /* ---- I/O ---- */
@@ -301,6 +304,13 @@ function board(){
  /* ---- drive cage, bottom front ---- */
  box(.08,.08,.003,0x5b6168,.10,.044,-.055,steel);box(.08,.08,.003,0x5b6168,.10,.044,.055,steel);box(.08,.003,.11,0x5b6168,.10,.084,0,steel);
  [.03,.058].forEach(y=>{rbox(.072,.016,.10,.002,0xb5bac0,.10,y,0,{metalness:.8,roughness:.3});box(.03,.01,.0006,0xe6e6e6,.10,y,.0503)});
+ /* ---- shroud: cover across the bottom, hiding the power supply and drive cage (cut-outs show them) ---- */
+ {const x0=-W/2+.004,x1=W/2-.022,ys=.094,zf=.0715,sm={metalness:.55,roughness:.45},c=0x2b3035;
+  box(x1-x0,.004,Dp-.006,c,(x0+x1)/2,ys-.002,0,sm);                                     /* top */
+  const face=(xa,xb,ya,yb)=>box(xb-xa,yb-ya,.003,c,(xa+xb)/2,(ya+yb)/2,zf,sm);
+  face(x0,x1,.075,ys-.004);face(x0,-.13,.004,.075);face(-.06,.07,.004,.075);face(.124,x1,.004,.075);
+  face(-.13,-.06,.004,.02);face(-.13,-.06,.07,.075);face(.07,.124,.004,.015);
+  for(let i=0;i<6;i++)box(.012,.0012,.0008,0x1a1d20,-.03+i*.018,.045,zf+.0016);}         /* vent slots */
  /* ---- fans and airflow ---- */
  fan('x',W/2-.012,.14,0,.085);fan('x',W/2-.012,.235,0,.085);fan('x',-W/2+.012,.25,.02,.075);
  arrow(.10,.14,0,1);arrow(.10,.235,0,1);arrow(-.18,.25,.02,1);
@@ -312,7 +322,7 @@ function board(){
  const lab=(t,x,y,z)=>{const c=document.createElement('canvas');c.width=512;c.height=128;const k=c.getContext('2d');k.fillStyle='rgba(16,36,31,.9)';k.fillRect(0,0,512,128);k.fillStyle='#fff';k.font='bold 50px system-ui,sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText(t,256,64);
   const q=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));q.renderOrder=9;q.scale.set(.07,.0175,1);q.position.set(x,y,z);G.add(q)};
  lab('CPU cooler',-.05,.305,.03);lab('RAM slots',.01,.30,-.03);lab('M.2 SSD',-.075,.19,-.05);lab('Graphics card',-.04,.139,zb+.064);
- lab('Motherboard',.0,.175,-.06);lab('Power supply',-.096,.088,.065);lab('Drive cage',.10,.10,.065);lab('Front fans',.125,.30,.03);
+ lab('Motherboard',.0,.175,-.06);lab('Power supply',-.096,.045,.085);lab('Drive cage',.10,.045,.085);lab('Shroud',.005,.06,.085);lab('Front fans',.125,.30,.03);
  lab('Rear fan',-.13,.305,.045);lab('I/O ports',-.135,.225,-.045);
  return g}
 function lights(s,r){s.add(new THREE.HemisphereLight(0xffffff,0x445566,.9));const d=new THREE.DirectionalLight(0xffffff,.8);d.position.set(.3,1,.4);s.add(d);
@@ -366,7 +376,7 @@ function consent(){
    if(!ok){screen(`<h2>This phone or browser cannot show the AR model</h2><p>The study needs Chrome on an Android phone that supports AR.</p><ul><li>If you opened this link inside another app (for example WhatsApp or Telegram), open it in Chrome instead.</li><li>If you are already using Chrome on Android, update <b>Google Play Services for AR</b> in the Play Store and try again.</li><li>iPhones cannot show this AR model in the browser, so they cannot take part.</li></ul><p class="in">Thank you for your interest.</p>`);return}}
   next()}}
 const UMK_FACULTIES=['Faculty of Data Science and Computing (FSDK)','Faculty of Entrepreneurship and Business (FKP)','Faculty of Creative Technology and Heritage (FTKW)','Faculty of Agro-Based Industry (FIAT)','Faculty of Earth Science (FSB)','Faculty of Veterinary Medicine (FPV)','Faculty of Bioengineering and Technology (FBKT)','Faculty of Hospitality, Tourism and Wellness (FHPK)','Language Centre and General Studies (PBI)'];
-function about(){form('Section A: Respondent Information','These details let the researcher check who took part. Your answers are analysed without your name.',
+function about(){form('Section A: Respondent Information','Fill in your details. They are kept confidential and your answers are analysed without your name.',
  tx('name','Full name','name')+tx('matric','Matric number','off')+tx('email','Email address','email','email')+
  mc('university','University',['Universiti Malaysia Kelantan (UMK)','Other university'])+
  `<div id="umkf" hidden>${mc('faculty_umk','Faculty',UMK_FACULTIES)}</div><div id="othf" hidden>${tx('uni_other','Name of your university','off')}${tx('faculty_other','Faculty','off')}</div>`+
@@ -385,22 +395,22 @@ function about(){form('Section A: Respondent Information','These details let the
 function stage(m,i){D.stages[m]=D.stages[m]||{pos:i+1};const t0=Date.now(),bk=i===0&&!DEV?'<button type="button" class="alt" id="bka">Back to Section A</button>':'';
  const fin=()=>{D.stages[m].seconds=Math.round((Date.now()-t0)/1000);next()};
  const skip=()=>{D.stages[m].skipped=true;fin()};
- if(m==='2d'){screen(`<h2>Learning Task: 2D Pictures</h2><p class="in">Look carefully at both pictures for at least ${CONFIG.MIN_SECONDS} seconds. ${CONFIG.QUIZ_FIRST?'Afterwards you will answer a short quiz from memory and then rate the experience.':'Afterwards you will rate the experience and answer a short quiz from memory.'}</p>
+ if(m==='2d'){screen(`<h2>Learning Task: 2D Pictures</h2><p class="in"><b>Study the PC case carefully.</b> Look at both pictures for at least ${CONFIG.MIN_SECONDS} seconds and remember where each part is. ${CONFIG.QUIZ_FIRST?'A quiz from memory follows.':'A few ratings and a quiz from memory follow.'}</p>
 <figure class="plate"><img class="v" alt="Side view of the inside of a PC case, side panel removed, with labelled components" src="${snapshot('side')}"><figcaption>Figure 1. Side view, side panel removed.</figcaption></figure>
 <figure class="plate"><img class="v" alt="Angled view of the inside of a PC case from the front, with labelled components" src="${snapshot('angle')}"><figcaption>Figure 2. Angled view from the front.</figcaption></figure>
 <div class="acts"><button id="go"></button>${bk}${skipBtn()}</div>
 <h3 class="notes">Component descriptions<em>Tap a part to read about it</em></h3>${partsHTML()}`);
   track($('.pts'),D.stages[m]);const b=$('#go');timed(b,CONFIG.MIN_SECONDS,'Continue');b.onclick=fin;if(DEV)devSkip(skip);if(bk)$('#bka').onclick=back}
- else{screen(`<h2>Learning Task: AR Model</h2><p class="in">Point your camera at a flat surface such as a table. When the yellow ring appears, tap to place the case. Drag sideways to turn it, drag up or down to tilt it, pinch to resize, and tap Parts to read about each component. ${CONFIG.QUIZ_FIRST?'Afterwards you will answer a short quiz from memory and then rate the experience.':'Afterwards you will rate the experience and answer a short quiz from memory.'}</p><div class="acts"><button id="go">Start AR</button>${bk}${skipBtn()}</div>`);
+ else{screen(`<h2>Learning Task: AR Model</h2><p class="in"><b>Study the PC case carefully.</b> Place it on a table and look at it from every side (front, back, top and the open side) for at least ${CONFIG.MIN_SECONDS} seconds. Remember where each part is. ${CONFIG.QUIZ_FIRST?'A quiz from memory follows.':'A few ratings and a quiz from memory follow.'}</p><p class="how">How: point the camera at a table and tap when the yellow ring appears. Drag to turn or tilt the case, pinch to resize, and tap Parts to read about each part.</p><div class="acts"><button id="go">Start AR</button>${bk}${skipBtn()}</div>`);
   $('#go').onclick=()=>startAR(D.stages[m],fin);if(DEV)devSkip(skip);if(bk)$('#bka').onclick=back}}
-function clq(m){form(`Section ${SEC.cl}: Cognitive Load<span class="ssub">${FMT[m]}</span>`,`The statements below are about the learning task: studying the PC case with the ${FMT[m]}${CONFIG.QUIZ_FIRST?', not the quiz you just answered':''}. Rate each statement from 1 (completely wrong) to 7 (absolutely right).`,
+function clq(m){form(`Section ${SEC.cl}: Cognitive Load<span class="ssub">${FMT[m]}</span>`,`Rate the learning task (studying the PC case with the ${FMT[m]})${CONFIG.QUIZ_FIRST?', not the quiz':''}. 1 = completely wrong, 7 = absolutely right.`,
  CLQ.map(([k,q])=>lk7(k,q,'Completely wrong','Absolutely right')).join(''),a=>{D.stages[m].cl=a;next()})}
-function ueqs(m){form(`Section ${SEC.ueq}: User Experience<span class="ssub">${FMT[m]}</span>`,`Each line below is a pair of opposite words that may describe the ${FMT[m]}. The circles are steps between the two words. Tick the circle that best matches your impression. Decide quickly; there are no right or wrong answers.`,
+function ueqs(m){form(`Section ${SEC.ueq}: User Experience<span class="ssub">${FMT[m]}</span>`,`For each pair of words, tick the circle closest to your impression of the ${FMT[m]}. Answer quickly; there are no right or wrong answers.`,
  UEQS.map(([k,l,r])=>sd(k,l,r)).join(''),a=>{D.stages[m].ueq=a;next()})}
 function quiz(m,f){const items=BANK[f].map(x=>({...x,o:shuffle(x.o)}));D.stages[m].form=f;
- form(`Section ${SEC.quiz}: Comprehension Test<span class="ssub">${FMT[m]}</span>`,'Answer from memory. Choose the best answer for each question.',items.map((x,i)=>mc('q'+i,x.q,x.o)).join(''),a=>{
+ form(`Section ${SEC.quiz}: Comprehension Test<span class="ssub">${FMT[m]}</span>`,'Answer from memory. Choose one answer for each question.',items.map((x,i)=>mc('q'+i,x.q,x.o)).join(''),a=>{
   const it=items.map((x,i)=>({id:x.id,t:x.t,chosen:a['q'+i]||null,correct:a['q'+i]===x.a}));const st=D.stages[m];
-  st.items=it;st.score=it.filter(x=>x.correct).length;st.layout=it.filter(x=>x.correct&&x.t==='l').length;st.depth=it.filter(x=>x.correct&&x.t==='d').length;st.max=it.length;next()},()=>$('#f').classList.add('numbered'))}
+  st.items=it;st.score=it.filter(x=>x.correct).length;st.layout=it.filter(x=>x.correct&&x.t==='l').length;st.threed=it.filter(x=>x.correct&&x.t==='3').length;st.max=it.length;next()},()=>$('#f').classList.add('numbered'))}
 function finalq(){form('Section E: Overall Preference','Think about both the 2D pictures and the AR model.',
  mc('preference','Overall, which helped you learn more?',['The AR model','The 2D pictures','No difference'])+`<fieldset data-n="comment"><legend>Anything else you would like to say? (optional; please do not include personal details)</legend><textarea name="comment" rows="3"></textarea></fieldset>`,a=>{D.compare=a;next()})}
 
@@ -414,7 +424,7 @@ function flatten(){
  r.order=(D.order||[]).map(x=>x==='2d'?'2D':'AR').join('-');r.form_2d=(D.stages['2d']||{}).form||'';r.form_ar=(D.stages.ar||{}).form||'';
  for(const m of ['2d','ar']){const s=D.stages[m]||{},p=m==='2d'?'twod_':'ar_';
   r[p+'pos']=s.pos||'';r[p+'study_sec']=num(s.seconds);r[p+'skipped']=s.skipped?1:0;
-  r[p+'score']=num(s.score);r[p+'layout']=num(s.layout);r[p+'depth']=num(s.depth);
+  r[p+'score']=num(s.score);r[p+'layout']=num(s.layout);r[p+'threed']=num(s.threed);
   const cl=s.cl||{};CLQ.forEach(([k])=>r[p+k]=num(cl[k]));
   r[p+'icl']=mean(['icl1','icl2'].map(k=>r[p+k]));r[p+'ecl']=mean(['ecl1','ecl2','ecl3'].map(k=>r[p+k]));r[p+'gcl']=mean(['gcl1','gcl2'].map(k=>r[p+k]));
   const u=s.ueq||{};UEQS.forEach(([k])=>r[p+k]=u[k]?Number(u[k])-4:'');
@@ -465,7 +475,7 @@ async function webxr(rec,fin){
  /* turn the case so its open side faces the viewer */
  const face=()=>{if(!vp)return;const p=vp.transform.position;M.rotation.set(0,Math.atan2(p.x-M.position.x,p.z-M.position.z),0)};
  const place=(how)=>{placed=true;rec.placement=how;M.visible=true;ring.visible=false;M.scale.setScalar(1);face();ctl.sync();placeT=placeT||Math.round((Date.now()-t0)/1000);
-  say(how==='surface'?'Drag sideways to turn, drag up or down to tilt, pinch to resize.':'No flat surface was found, so the case is floating in front of you. Drag to turn or tilt, pinch to resize, or tap Move model to try a surface again.')};
+  say(how==='surface'?'Walk around it and look from every side. Drag to turn or tilt, pinch to resize.':'No flat surface was found, so the case is floating in front of you. Drag to turn or tilt, pinch to resize, or tap Move model to try a surface again.')};
  const float=()=>{if(!vp)return;const p=vp.transform.position,q=vp.transform.orientation;
   const f=new THREE.Vector3(0,0,-1).applyQuaternion(new THREE.Quaternion(q.x,q.y,q.z,q.w));f.y=0;f.normalize();
   M.position.set(p.x+f.x*.7,p.y-.15,p.z+f.z*.7);place('floating')};
@@ -485,7 +495,7 @@ async function webxr(rec,fin){
   if(placed)ctl.update();R.render(S,C)});
  s.addEventListener('end',()=>{R.setAnimationLoop(null);R.dispose();R.domElement.remove();o.style.display='none';pp.style.display='none';dbg.style.display='none';rec.placedAtSec=placeT;rec.placed=placed;fin()})}
 async function fallback(rec,fin){
- screen(`<h2>Learning Task: 3D Model</h2><p class="in">AR surface tracking is not available on this phone or browser, so use this 3D view instead.<br><small>Reason: ${rec.arReason||'unknown'}</small> Drag sideways to turn it, drag up or down to tilt it, and pinch to resize. ${CONFIG.QUIZ_FIRST?'Afterwards you will answer a short quiz from memory and then rate the experience.':'Afterwards you will rate the experience and answer a short quiz from memory.'}</p><div id="fbw"><video id="fv" playsinline muted autoplay></video></div><div class="acts"><button id="go"></button><button type="button" class="alt" id="rsv">Reset view</button></div><h3 class="notes">Component descriptions<em>Tap a part to read about it</em></h3>${partsHTML()}`);track($('.pts'),rec);
+ screen(`<h2>Learning Task: 3D Model</h2><p class="in"><b>Study the PC case carefully.</b> AR is not available here, so use this 3D view. Turn and tilt the case to look at it from every side for at least ${CONFIG.MIN_SECONDS} seconds, and remember where each part is. ${CONFIG.QUIZ_FIRST?'A quiz from memory follows.':'A few ratings and a quiz from memory follow.'}<br><small>Reason: ${rec.arReason||'unknown'}</small></p><div id="fbw"><video id="fv" playsinline muted autoplay></video></div><div class="acts"><button id="go"></button><button type="button" class="alt" id="rsv">Reset view</button></div><h3 class="notes">Component descriptions<em>Tap a part to read about it</em></h3>${partsHTML()}`);track($('.pts'),rec);
  const t0=Date.now();let stream=null;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('#fv').srcObject=stream}catch(e){rec.camera='denied'}
  const R=new THREE.WebGLRenderer({antialias:true,alpha:true}),w=$('#fbw');R.setPixelRatio(devicePixelRatio);R.setSize(w.clientWidth,w.clientHeight);w.appendChild(R.domElement);
  const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(45,w.clientWidth/w.clientHeight,.01,5);lights(S,R);const M=board();S.add(M);C.position.set(.30,.18,.62);C.lookAt(0,0,0);M.rotation.y=Math.atan2(.30,.62);
