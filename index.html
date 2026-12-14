@@ -134,6 +134,7 @@ form:not(.numbered) label.o{gap:0}
 const CONFIG={
  SUBMIT_URL:'https://script.google.com/macros/s/AKfycbwTLnf1LFX5tWA9X-BAdSNankzj1y1_SjOcSrr3KHJm9mI98J8U_2cBKD-3omrKnLay/exec',        /* Google Apps Script web app URL that saves responses to Google Sheets (see apps-script/Code.gs) */
  MIN_SECONDS:0,        /* minimum study time per learning task before Continue unlocks, in seconds (0 = no lock; developer mode skips it) */
+ ORDER:'2d-ar',        /* '2d-ar' = everyone does 2D first, then AR. 'random' = half start with each (counterbalanced) */
  QUIZ_FIRST:true,      /* true: learning task, then comprehension test, then ratings. false: ratings before the test (the order used by Klepsch & Seufert, 2020) */
  REQUIRE_AR:false,     /* true = only phones that can show WebAR may take part; false = others get the 3D viewer (ar_mode column shows which) */
  RESEARCHER:'Amirul Sufian bin Mohd Sabrai, Faculty of Data Science and Computing, Universiti Malaysia Kelantan',
@@ -386,7 +387,7 @@ function about(){form('Section A: Respondent Information','Fill in your details.
  const v=k=>String(a[k]||'').trim(),umk=a.university==='Universiti Malaysia Kelantan (UMK)';
  D.about={name:v('name'),matric:v('matric').toUpperCase(),email:v('email').toLowerCase(),university:umk?'UMK':v('uni_other'),faculty:umk?v('faculty_umk'):v('faculty_other'),year:a.year,device:a.device,prior_ar:a.prior_ar,built_pc:a.built_pc};
  const FO=DEV&&QS.get('order');
- if(!D.order){D.order=FO==='2d'?['2d','ar']:FO==='ar'?['ar','2d']:Math.random()<.5?['2d','ar']:['ar','2d'];D.forms=Math.random()<.5?['A','B']:['B','A']}
+ if(!D.order){D.order=FO==='2d'?['2d','ar']:FO==='ar'?['ar','2d']:CONFIG.ORDER==='random'?(Math.random()<.5?['2d','ar']:['ar','2d']):['2d','ar'];D.forms=Math.random()<.5?['A','B']:['B','A']}
  steps=[consent,about];D.order.forEach((m,i)=>CONFIG.QUIZ_FIRST?steps.push(()=>stage(m,i),()=>quiz(m,D.forms[i]),()=>clq(m),()=>ueqs(m)):steps.push(()=>stage(m,i),()=>clq(m),()=>ueqs(m),()=>quiz(m,D.forms[i])));steps.push(finalq,done);
  si=1;next()},()=>{
  /* show the UMK faculty list or the other-university boxes; hidden parts are disabled so they are not required */
