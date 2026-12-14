@@ -133,7 +133,7 @@ form:not(.numbered) label.o{gap:0}
 /* ===== CONFIG ===== */
 const CONFIG={
  SUBMIT_URL:'https://script.google.com/macros/s/AKfycbwTLnf1LFX5tWA9X-BAdSNankzj1y1_SjOcSrr3KHJm9mI98J8U_2cBKD-3omrKnLay/exec',        /* Google Apps Script web app URL that saves responses to Google Sheets (see apps-script/Code.gs) */
- MIN_SECONDS:60,       /* minimum study time per learning task, in seconds (developer mode skips it) */
+ MIN_SECONDS:0,        /* minimum study time per learning task before Continue unlocks, in seconds (0 = no lock; developer mode skips it) */
  QUIZ_FIRST:true,      /* true: learning task, then comprehension test, then ratings. false: ratings before the test (the order used by Klepsch & Seufert, 2020) */
  REQUIRE_AR:false,     /* true = only phones that can show WebAR may take part; false = others get the 3D viewer (ar_mode column shows which) */
  RESEARCHER:'Amirul Sufian bin Mohd Sabrai, Faculty of Data Science and Computing, Universiti Malaysia Kelantan',
@@ -358,7 +358,8 @@ function form(title,intro,html,cb,after){screen(`<h2>${title}</h2><p class="in">
  $('#f').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);for(const f of e.target.querySelectorAll('fieldset[data-r]')){if(f.disabled)continue;const val=String(fd.get(f.dataset.n)||'').trim();if(!val){$('#e').textContent='Please answer every question.';f.scrollIntoView({block:'center'});return}
   const em=f.querySelector('input[type=email]');if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)){$('#e').textContent='Please enter a valid email address.';f.scrollIntoView({block:'center'});return}}const a=Object.fromEntries(fd);SAVED[title]=a;cb(a);};
  if(after)after()}
-function timed(btn,sec,label){if(DEV){btn.disabled=false;btn.textContent=label;return}let t=sec;btn.disabled=true;const i=setInterval(()=>{t--;btn.textContent=t>0?`${label} (${t}s)`:label;if(t<=0){btn.disabled=false;clearInterval(i)}},1000);btn.textContent=`${label} (${t}s)`}
+const atLeast=()=>CONFIG.MIN_SECONDS>0?` for at least ${CONFIG.MIN_SECONDS} seconds`:"";
+function timed(btn,sec,label){if(DEV||!(sec>0)){btn.disabled=false;btn.textContent=label;return}let t=sec;btn.disabled=true;const i=setInterval(()=>{t--;btn.textContent=t>0?`${label} (${t}s)`:label;if(t<=0){btn.disabled=false;clearInterval(i)}},1000);btn.textContent=`${label} (${t}s)`}
 
 /* ===== Steps ===== */
 function consent(){
@@ -395,13 +396,13 @@ function about(){form('Section A: Respondent Information','Fill in your details.
 function stage(m,i){D.stages[m]=D.stages[m]||{pos:i+1};const t0=Date.now(),bk=i===0&&!DEV?'<button type="button" class="alt" id="bka">Back to Section A</button>':'';
  const fin=()=>{D.stages[m].seconds=Math.round((Date.now()-t0)/1000);next()};
  const skip=()=>{D.stages[m].skipped=true;fin()};
- if(m==='2d'){screen(`<h2>Learning Task: 2D Pictures</h2><p class="in"><b>Study the PC case carefully.</b> Look at both pictures for at least ${CONFIG.MIN_SECONDS} seconds and remember where each part is. ${CONFIG.QUIZ_FIRST?'A quiz from memory follows.':'A few ratings and a quiz from memory follow.'}</p>
+ if(m==='2d'){screen(`<h2>Learning Task: 2D Pictures</h2><p class="in"><b>Study the PC case carefully.</b> Look at both pictures${atLeast()} and remember where each part is. ${CONFIG.QUIZ_FIRST?'A quiz from memory follows.':'A few ratings and a quiz from memory follow.'}</p>
 <figure class="plate"><img class="v" alt="Side view of the inside of a PC case, side panel removed, with labelled components" src="${snapshot('side')}"><figcaption>Figure 1. Side view, side panel removed.</figcaption></figure>
 <figure class="plate"><img class="v" alt="Angled view of the inside of a PC case from the front, with labelled components" src="${snapshot('angle')}"><figcaption>Figure 2. Angled view from the front.</figcaption></figure>
 <div class="acts"><button id="go"></button>${bk}${skipBtn()}</div>
 <h3 class="notes">Component descriptions<em>Tap a part to read about it</em></h3>${partsHTML()}`);
   track($('.pts'),D.stages[m]);const b=$('#go');timed(b,CONFIG.MIN_SECONDS,'Continue');b.onclick=fin;if(DEV)devSkip(skip);if(bk)$('#bka').onclick=back}
- else{screen(`<h2>Learning Task: AR Model</h2><p class="in"><b>Study the PC case carefully.</b> Place it on a table and look at it from every side (front, back, top and the open side) for at least ${CONFIG.MIN_SECONDS} seconds. Remember where each part is. ${CONFIG.QUIZ_FIRST?'A quiz from memory follows.':'A few ratings and a quiz from memory follow.'}</p><p class="how">How: point the camera at a table and tap when the yellow ring appears. Drag to turn or tilt the case, pinch to resize, and tap Parts to read about each part.</p><div class="acts"><button id="go">Start AR</button>${bk}${skipBtn()}</div>`);
+ else{screen(`<h2>Learning Task: AR Model</h2><p class="in"><b>Study the PC case carefully.</b> Place it on a table and look at it from every side (front, back, top and the open side)${atLeast()}. Remember where each part is. ${CONFIG.QUIZ_FIRST?'A quiz from memory follows.':'A few ratings and a quiz from memory follow.'}</p><p class="how">How: point the camera at a table and tap when the yellow ring appears. Drag to turn or tilt the case, pinch to resize, and tap Parts to read about each part.</p><div class="acts"><button id="go">Start AR</button>${bk}${skipBtn()}</div>`);
   $('#go').onclick=()=>startAR(D.stages[m],fin);if(DEV)devSkip(skip);if(bk)$('#bka').onclick=back}}
 function clq(m){form(`Section ${SEC.cl}: Cognitive Load<span class="ssub">${FMT[m]}</span>`,`Rate the learning task (studying the PC case with the ${FMT[m]})${CONFIG.QUIZ_FIRST?', not the quiz':''}. 1 = completely wrong, 7 = absolutely right.`,
  CLQ.map(([k,q])=>lk7(k,q,'Completely wrong','Absolutely right')).join(''),a=>{D.stages[m].cl=a;next()})}
@@ -495,7 +496,7 @@ async function webxr(rec,fin){
   if(placed)ctl.update();R.render(S,C)});
  s.addEventListener('end',()=>{R.setAnimationLoop(null);R.dispose();R.domElement.remove();o.style.display='none';pp.style.display='none';dbg.style.display='none';rec.placedAtSec=placeT;rec.placed=placed;fin()})}
 async function fallback(rec,fin){
- screen(`<h2>Learning Task: 3D Model</h2><p class="in"><b>Study the PC case carefully.</b> AR is not available here, so use this 3D view. Turn and tilt the case to look at it from every side for at least ${CONFIG.MIN_SECONDS} seconds, and remember where each part is. ${CONFIG.QUIZ_FIRST?'A quiz from memory follows.':'A few ratings and a quiz from memory follow.'}<br><small>Reason: ${rec.arReason||'unknown'}</small></p><div id="fbw"><video id="fv" playsinline muted autoplay></video></div><div class="acts"><button id="go"></button><button type="button" class="alt" id="rsv">Reset view</button></div><h3 class="notes">Component descriptions<em>Tap a part to read about it</em></h3>${partsHTML()}`);track($('.pts'),rec);
+ screen(`<h2>Learning Task: 3D Model</h2><p class="in"><b>Study the PC case carefully.</b> AR is not available here, so use this 3D view. Turn and tilt the case to look at it from every side${atLeast()}, and remember where each part is. ${CONFIG.QUIZ_FIRST?'A quiz from memory follows.':'A few ratings and a quiz from memory follow.'}<br><small>Reason: ${rec.arReason||'unknown'}</small></p><div id="fbw"><video id="fv" playsinline muted autoplay></video></div><div class="acts"><button id="go"></button><button type="button" class="alt" id="rsv">Reset view</button></div><h3 class="notes">Component descriptions<em>Tap a part to read about it</em></h3>${partsHTML()}`);track($('.pts'),rec);
  const t0=Date.now();let stream=null;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});$('#fv').srcObject=stream}catch(e){rec.camera='denied'}
  const R=new THREE.WebGLRenderer({antialias:true,alpha:true}),w=$('#fbw');R.setPixelRatio(devicePixelRatio);R.setSize(w.clientWidth,w.clientHeight);w.appendChild(R.domElement);
  const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(45,w.clientWidth/w.clientHeight,.01,5);lights(S,R);const M=board();S.add(M);C.position.set(.30,.18,.62);C.lookAt(0,0,0);M.rotation.y=Math.atan2(.30,.62);
