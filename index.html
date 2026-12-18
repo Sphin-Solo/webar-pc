@@ -348,7 +348,7 @@ const skipBtn=()=>'';
 /* developer mode: the Skip button sits in the developer bar next to Back and appears only where a screen can be skipped */
 const devSkip=fn=>{const b=$('#sk');if(b){b.hidden=false;b.onclick=fn}};
 const next=()=>{si++;steps[si]()};
-const mc=(k,q,o)=>`<fieldset data-r data-n="${k}"><legend>${q}</legend>${o.map(v=>`<label class="o"><input type="radio" name="${k}" value="${v}"> ${v}</label>`).join('')}</fieldset>`;
+const mc=(k,q,o,opt)=>`<fieldset${opt?'':' data-r'} data-n="${k}"><legend>${q}</legend>${o.map(v=>`<label class="o"><input type="radio" name="${k}" value="${v}"> ${v}</label>`).join('')}</fieldset>`;
 const tx=(k,q,ac,ty,opt)=>`<fieldset${opt?'':' data-r'} data-n="${k}"><legend>${q}</legend><input type="${ty||'text'}" class="tx" name="${k}" autocomplete="${ac}" maxlength="120"${ty==='email'?' inputmode="email" autocapitalize="off" spellcheck="false"':''}></fieldset>`;
 const lk7=(k,q,lo,hi)=>`<fieldset data-r data-n="${k}"><legend>${q}</legend><div class="lk lk7">${[1,2,3,4,5,6,7].map(n=>`<label><input type="radio" name="${k}" value="${n}">${n}</label>`).join('')}</div><div class="ends"><span>${lo}</span><span>${hi}</span></div></fieldset>`;
 const sd=(k,l,r)=>`<fieldset data-r data-n="${k}" class="sd"><legend class="vh">${l} or ${r}</legend><div class="sdw"><span>${l}</span><span>${r}</span></div><div class="sdc">${[1,2,3,4,5,6,7].map(n=>`<label><input type="radio" name="${k}" value="${n}" aria-label="${n} of 7, from ${l} to ${r}"></label>`).join('')}</div></fieldset>`;
@@ -378,11 +378,11 @@ function consent(){
    if(!ok){screen(`<h2>This phone or browser cannot show the AR model</h2><p>The study needs Chrome on an Android phone that supports AR.</p><ul><li>If you opened this link inside another app (for example WhatsApp or Telegram), open it in Chrome instead.</li><li>If you are already using Chrome on Android, update <b>Google Play Services for AR</b> in the Play Store and try again.</li><li>iPhones cannot show this AR model in the browser, so they cannot take part.</li></ul><p class="in">Thank you for your interest.</p>`);return}}
   next()}}
 const UMK_FACULTIES=['Faculty of Data Science and Computing (FSDK)','Faculty of Entrepreneurship and Business (FKP)','Faculty of Creative Technology and Heritage (FTKW)','Faculty of Agro-Based Industry (FIAT)','Faculty of Earth Science (FSB)','Faculty of Veterinary Medicine (FPV)','Faculty of Bioengineering and Technology (FBKT)','Faculty of Hospitality, Tourism and Wellness (FHPK)','Language Centre and General Studies (PBI)'];
-function about(){form('Section A: Respondent Information','Fill in your details. They are kept confidential and your answers are analysed without your name. Name, matric number and email are optional.',
+function about(){form('Section A: Respondent Information','Fill in your details. They are kept confidential and your answers are analysed without your name. Name, matric number, email, university, faculty and year of study are optional.',
  tx('name','Full name (optional)','name','',1)+tx('matric','Matric number (optional)','off','',1)+tx('email','Email address (optional)','email','email',1)+
- mc('university','University',['Universiti Malaysia Kelantan (UMK)','Other university'])+
- `<div id="umkf" hidden>${mc('faculty_umk','Faculty',UMK_FACULTIES)}</div><div id="othf" hidden>${tx('uni_other','Name of your university','off')}${tx('faculty_other','Faculty','off')}</div>`+
- mc('year','Year of study',['1','2','3','4'])+
+ mc('university','University (optional)',['Universiti Malaysia Kelantan (UMK)','Other university'],1)+
+ `<div id="umkf" hidden>${mc('faculty_umk','Faculty (optional)',UMK_FACULTIES,1)}</div><div id="othf" hidden>${tx('uni_other','Name of your university (optional)','off','',1)}${tx('faculty_other','Faculty (optional)','off','',1)}</div>`+
+ mc('year','Year of study (optional)',['1','2','3','4'],1)+
  mc('device','Which phone are you using?',['Android','iPhone','Other'])+mc('prior_ar','How often have you used AR before?',['Never','1 to 3 times','Often'])+mc('built_pc','Have you ever opened up or built a desktop computer?',['Yes','No']),a=>{
  const v=k=>String(a[k]||'').trim(),umk=a.university==='Universiti Malaysia Kelantan (UMK)';
  D.about={name:v('name'),matric:v('matric').toUpperCase(),email:v('email').toLowerCase(),university:umk?'UMK':v('uni_other'),faculty:umk?v('faculty_umk'):v('faculty_other'),year:a.year,device:a.device,prior_ar:a.prior_ar,built_pc:a.built_pc};
