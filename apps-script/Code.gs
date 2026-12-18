@@ -74,7 +74,6 @@ function setup() {
   add('phase', 'Data collection phase (link opened with ?pilot or not)', 'pilot / main');
   add('started / finished', 'Start and end time (Malaysia time, UTC+8)', 'YYYY-MM-DD hh:mm:ss +08:00');
   add('total_sec', 'Total time from consent to the end', 'Seconds');
-  add('about_skipped', 'Participant pressed Skip this section on Section A (details left blank)', '1 = skipped, 0 = filled in');
   add('name', 'Full name (confidential; remove before sharing data)', 'Text');
   add('matric', 'Matric number (confidential; remove before sharing data)', 'Text, upper case');
   add('email', 'Email address (confidential; remove before sharing data)', 'Text, lower case');

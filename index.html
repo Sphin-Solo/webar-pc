@@ -349,7 +349,7 @@ const skipBtn=()=>'';
 const devSkip=fn=>{const b=$('#sk');if(b){b.hidden=false;b.onclick=fn}};
 const next=()=>{si++;steps[si]()};
 const mc=(k,q,o)=>`<fieldset data-r data-n="${k}"><legend>${q}</legend>${o.map(v=>`<label class="o"><input type="radio" name="${k}" value="${v}"> ${v}</label>`).join('')}</fieldset>`;
-const tx=(k,q,ac,ty)=>`<fieldset data-r data-n="${k}"><legend>${q}</legend><input type="${ty||'text'}" class="tx" name="${k}" autocomplete="${ac}" maxlength="120"${ty==='email'?' inputmode="email" autocapitalize="off" spellcheck="false"':''}></fieldset>`;
+const tx=(k,q,ac,ty,opt)=>`<fieldset${opt?'':' data-r'} data-n="${k}"><legend>${q}</legend><input type="${ty||'text'}" class="tx" name="${k}" autocomplete="${ac}" maxlength="120"${ty==='email'?' inputmode="email" autocapitalize="off" spellcheck="false"':''}></fieldset>`;
 const lk7=(k,q,lo,hi)=>`<fieldset data-r data-n="${k}"><legend>${q}</legend><div class="lk lk7">${[1,2,3,4,5,6,7].map(n=>`<label><input type="radio" name="${k}" value="${n}">${n}</label>`).join('')}</div><div class="ends"><span>${lo}</span><span>${hi}</span></div></fieldset>`;
 const sd=(k,l,r)=>`<fieldset data-r data-n="${k}" class="sd"><legend class="vh">${l} or ${r}</legend><div class="sdw"><span>${l}</span><span>${r}</span></div><div class="sdc">${[1,2,3,4,5,6,7].map(n=>`<label><input type="radio" name="${k}" value="${n}" aria-label="${n} of 7, from ${l} to ${r}"></label>`).join('')}</div></fieldset>`;
 const SAVED={};
@@ -357,7 +357,7 @@ function form(title,intro,html,cb,after){screen(`<h2>${title}</h2><p class="in">
  if(DEV)devSkip(()=>cb({skipped:'yes'}));
  const sv=SAVED[title];if(sv)for(const [k,v] of Object.entries(sv))document.querySelectorAll('#f [name="'+CSS.escape(k)+'"]').forEach(el=>{if(el.type==='radio'||el.type==='checkbox')el.checked=el.value===v;else el.value=v});
  $('#f').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);for(const f of e.target.querySelectorAll('fieldset[data-r]')){if(f.disabled)continue;const val=String(fd.get(f.dataset.n)||'').trim();if(!val){$('#e').textContent='Please answer every question.';f.scrollIntoView({block:'center'});return}
-  const em=f.querySelector('input[type=email]');if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)){$('#e').textContent='Please enter a valid email address.';f.scrollIntoView({block:'center'});return}}const a=Object.fromEntries(fd);SAVED[title]=a;cb(a);};
+  const em=f.querySelector('input[type=email]');if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)){$('#e').textContent='Please enter a valid email address.';f.scrollIntoView({block:'center'});return}}for(const em of e.target.querySelectorAll('fieldset:not([data-r]):not(:disabled) input[type=email]')){const val=em.value.trim();if(val&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)){$('#e').textContent='Please enter a valid email address, or leave it blank.';em.scrollIntoView({block:'center'});return}}const a=Object.fromEntries(fd);SAVED[title]=a;cb(a);};
  if(after)after()}
 const atLeast=()=>CONFIG.MIN_SECONDS>0?` for at least ${CONFIG.MIN_SECONDS} seconds`:"";
 function timed(btn,sec,label){if(DEV||!(sec>0)){btn.disabled=false;btn.textContent=label;return}let t=sec;btn.disabled=true;const i=setInterval(()=>{t--;btn.textContent=t>0?`${label} (${t}s)`:label;if(t<=0){btn.disabled=false;clearInterval(i)}},1000);btn.textContent=`${label} (${t}s)`}
@@ -378,19 +378,18 @@ function consent(){
    if(!ok){screen(`<h2>This phone or browser cannot show the AR model</h2><p>The study needs Chrome on an Android phone that supports AR.</p><ul><li>If you opened this link inside another app (for example WhatsApp or Telegram), open it in Chrome instead.</li><li>If you are already using Chrome on Android, update <b>Google Play Services for AR</b> in the Play Store and try again.</li><li>iPhones cannot show this AR model in the browser, so they cannot take part.</li></ul><p class="in">Thank you for your interest.</p>`);return}}
   next()}}
 const UMK_FACULTIES=['Faculty of Data Science and Computing (FSDK)','Faculty of Entrepreneurship and Business (FKP)','Faculty of Creative Technology and Heritage (FTKW)','Faculty of Agro-Based Industry (FIAT)','Faculty of Earth Science (FSB)','Faculty of Veterinary Medicine (FPV)','Faculty of Bioengineering and Technology (FBKT)','Faculty of Hospitality, Tourism and Wellness (FHPK)','Language Centre and General Studies (PBI)'];
-function about(){const T='Section A: Respondent Information';let fin;form(T,'Fill in your details. They are kept confidential and your answers are analysed without your name. If you prefer not to give them, press <b>Skip this section</b>.',
- tx('name','Full name','name')+tx('matric','Matric number','off')+tx('email','Email address','email','email')+
+function about(){form('Section A: Respondent Information','Fill in your details. They are kept confidential and your answers are analysed without your name. Name, matric number and email are optional.',
+ tx('name','Full name (optional)','name','',1)+tx('matric','Matric number (optional)','off','',1)+tx('email','Email address (optional)','email','email',1)+
  mc('university','University',['Universiti Malaysia Kelantan (UMK)','Other university'])+
  `<div id="umkf" hidden>${mc('faculty_umk','Faculty',UMK_FACULTIES)}</div><div id="othf" hidden>${tx('uni_other','Name of your university','off')}${tx('faculty_other','Faculty','off')}</div>`+
  mc('year','Year of study',['1','2','3','4'])+
- mc('device','Which phone are you using?',['Android','iPhone','Other'])+mc('prior_ar','How often have you used AR before?',['Never','1 to 3 times','Often'])+mc('built_pc','Have you ever opened up or built a desktop computer?',['Yes','No']),fin=a=>{
+ mc('device','Which phone are you using?',['Android','iPhone','Other'])+mc('prior_ar','How often have you used AR before?',['Never','1 to 3 times','Often'])+mc('built_pc','Have you ever opened up or built a desktop computer?',['Yes','No']),a=>{
  const v=k=>String(a[k]||'').trim(),umk=a.university==='Universiti Malaysia Kelantan (UMK)';
- D.about={skipped:a.skipped==='yes'?1:0,name:v('name'),matric:v('matric').toUpperCase(),email:v('email').toLowerCase(),university:umk?'UMK':v('uni_other'),faculty:umk?v('faculty_umk'):v('faculty_other'),year:a.year,device:a.device,prior_ar:a.prior_ar,built_pc:a.built_pc};
+ D.about={name:v('name'),matric:v('matric').toUpperCase(),email:v('email').toLowerCase(),university:umk?'UMK':v('uni_other'),faculty:umk?v('faculty_umk'):v('faculty_other'),year:a.year,device:a.device,prior_ar:a.prior_ar,built_pc:a.built_pc};
  const FO=DEV&&QS.get('order');
  if(!D.order){D.order=FO==='2d'?['2d','ar']:FO==='ar'?['ar','2d']:CONFIG.ORDER==='random'?(Math.random()<.5?['2d','ar']:['ar','2d']):['2d','ar'];D.forms=Math.random()<.5?['A','B']:['B','A']}
  steps=[consent,about];D.order.forEach((m,i)=>CONFIG.QUIZ_FIRST?steps.push(()=>stage(m,i),()=>quiz(m,D.forms[i]),()=>clq(m),()=>ueqs(m)):steps.push(()=>stage(m,i),()=>clq(m),()=>ueqs(m),()=>quiz(m,D.forms[i])));steps.push(finalq,done);
  si=1;next()},()=>{
- if(!DEV){const sb=document.createElement('button');sb.type='button';sb.className='alt';sb.textContent='Skip this section';sb.onclick=()=>{delete SAVED[T];fin({skipped:'yes'})};$('#f .acts').appendChild(sb)}
  /* show the UMK faculty list or the other-university boxes; hidden parts are disabled so they are not required */
  const sync=()=>{const v=(document.querySelector('input[name=university]:checked')||{}).value,umk=v==='Universiti Malaysia Kelantan (UMK)';
   $('#umkf').hidden=!umk;$('#othf').hidden=!v||umk;$('#umkf').querySelectorAll('fieldset').forEach(f=>f.disabled=!umk);$('#othf').querySelectorAll('fieldset').forEach(f=>f.disabled=!v||umk)};
@@ -423,7 +422,7 @@ const myt=iso=>iso?new Date(Date.parse(iso)+8*3600e3).toISOString().slice(0,19).
 function flatten(){
  const r={},num=v=>v===undefined||v===null||v===''?'':Number(v),mean=a=>{a=a.filter(v=>v!=='');return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*1000)/1000:''};
  r.pid=D.pid;r.dev=D.dev?1:0;r.phase=QS.has('pilot')?'pilot':'main';r.started=myt(D.started);r.finished=myt(D.finished);r.total_sec=D.totalSeconds||'';
- const ab=D.about||{};r.about_skipped=ab.skipped||0;r.name=ab.name||'';r.matric=ab.matric||'';r.email=ab.email||'';r.university=ab.university||'';r.faculty=ab.faculty||'';r.year_of_study=ab.year||'';r.device=ab.device||'';r.prior_ar=ab.prior_ar||'';r.built_pc=ab.built_pc||'';
+ const ab=D.about||{};r.name=ab.name||'';r.matric=ab.matric||'';r.email=ab.email||'';r.university=ab.university||'';r.faculty=ab.faculty||'';r.year_of_study=ab.year||'';r.device=ab.device||'';r.prior_ar=ab.prior_ar||'';r.built_pc=ab.built_pc||'';
  r.order=(D.order||[]).map(x=>x==='2d'?'2D':'AR').join('-');r.form_2d=(D.stages['2d']||{}).form||'';r.form_ar=(D.stages.ar||{}).form||'';
  for(const m of ['2d','ar']){const s=D.stages[m]||{},p=m==='2d'?'twod_':'ar_';
   r[p+'pos']=s.pos||'';r[p+'study_sec']=num(s.seconds);r[p+'skipped']=s.skipped?1:0;
